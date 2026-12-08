@@ -1,6 +1,7 @@
 <?php
 // backend/app/controllers/payment/paystack_initialize.php
-header('Access-Control-Allow-Origin: *');
+require_once __DIR__ . '/../../helpers/PaystackHelper.php';
+header('Access-Control-Allow-Origin: ' . paystackCorsOrigin());
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 header('Content-Type: application/json');
@@ -63,13 +64,24 @@ try {
     // 4. Generate unique transaction reference
     $reference = "FTR-" . strtoupper(uniqid()) . "-" . time();
 
-    // 5. Query Paystack Transaction Initialization
+    // 5. Resolve callback URL. Prefer PAYSTACK_CALLBACK_URL (set it on Render to your public
+    //    HTTPS URL); otherwise derive it from this request. Must contain "paystack_callback.php"
+    //    because the app's checkout WebView watches for it.
+    $callbackUrl = getenv('PAYSTACK_CALLBACK_URL');
+    if (!$callbackUrl) {
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        $callbackUrl = ($isHttps ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')
+            . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/paystack_callback.php';
+    }
+
+    // 6. Query Paystack Transaction Initialization
     $url = "https://api.paystack.co/transaction/initialize";
     $fields = [
         'email' => $email,
         'amount' => $amountInKobo,
         'reference' => $reference,
-        'callback_url' => 'http://10.45.232.176:8082/Fitrova/backend/app/controllers/payment/paystack_callback.php',
+        'callback_url' => $callbackUrl,
         'metadata' => [
             'user_id' => $userId,
             'subscription_tier' => $tier
@@ -82,7 +94,6 @@ try {
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // For local XAMPP compatibility
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         "Authorization: Bearer " . $paystackSecretKey,
         "Content-Type: application/json",
@@ -95,7 +106,9 @@ try {
     curl_close($ch);
 
     if ($httpCode !== 200) {
-        throw new Exception("Paystack Initialization failed: HTTP {$httpCode} | {$curlError} | {$response}");
+        // Log details server-side only; never echo Paystack's raw response to clients.
+        error_log("Paystack init failed: HTTP {$httpCode} | {$curlError} | {$response}");
+        throw new Exception('Could not start payment. Please try again.');
     }
 
     $result = json_decode($response, true);
