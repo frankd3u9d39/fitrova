@@ -10,6 +10,7 @@ import { RootStackParamList } from '../../../navigation/types';
 import { Button } from '../../../components/buttons/Button';
 import { Input } from '../../../components/inputs/Input';
 import { ProgressHeader } from '../../../components/common/ProgressHeader';
+import { SetupMascotGuide } from '../../../components/common/SetupMascotGuide';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../theme';
 import { endpoints } from '../../../services/api/apiClient';
@@ -111,9 +112,18 @@ export const PersonalizationScreen = () => {
           stepLabel="Basic Info"
         />
 
-        {/* Titles */}
-        <Text style={styles.title}>Tell us about yourself</Text>
-        <Text style={styles.subtitle}>This helps us create your custom plan.</Text>
+        <SetupMascotGuide
+          mood={!age ? 'wave' : activity === 'Active' ? 'flex' : activity === 'Sedentary' ? 'thinking' : 'happy'}
+          message={
+            !age
+              ? "Hi, I'm Buffy, your coach! Tell me a little about you."
+              : activity === 'Active'
+              ? "An active one! I'll make sure your plan keeps up with you."
+              : activity === 'Sedentary'
+              ? "No worries, we'll start gently and build up together."
+              : 'Great! Your height and weight help me get your calories right.'
+          }
+        />
 
         {/* Age & Gender Row */}
         <View style={styles.row}>

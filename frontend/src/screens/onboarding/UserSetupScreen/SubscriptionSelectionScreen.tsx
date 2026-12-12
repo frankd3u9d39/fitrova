@@ -16,6 +16,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RootStackParamList } from '../../../navigation/types';
 import { ProgressHeader } from '../../../components/common/ProgressHeader';
+import { SetupMascotGuide } from '../../../components/common/SetupMascotGuide';
 import { CustomAlert } from '../../../components/common/CustomAlert';
 import { Button } from '../../../components/buttons/Button';
 import { Ionicons } from '@expo/vector-icons';
@@ -293,8 +294,16 @@ export const SubscriptionSelectionScreen = () => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Unlock Fitrova</Text>
-        <Text style={styles.subtitle}>Choose your plan. Denominated securely in Naira (₦).</Text>
+        <SetupMascotGuide
+          mood={selectedTier === 'free' ? 'wink' : selectedTier === 'advanced_premium' ? 'proud' : 'celebrate'}
+          message={
+            selectedTier === 'free'
+              ? 'Starting free? No problem, you can upgrade any time.'
+              : selectedTier === 'advanced_premium'
+              ? 'Going all in? I like your style!'
+              : 'Last step! Pick the plan that suits you.'
+          }
+        />
 
         {pricingTiers.map((tier) => (
           <TouchableOpacity accessibilityRole="button"

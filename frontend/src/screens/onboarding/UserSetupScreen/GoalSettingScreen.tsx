@@ -18,6 +18,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RootStackParamList } from '../../../navigation/types';
 import { ProgressHeader } from '../../../components/common/ProgressHeader';
+import { SetupMascotGuide } from '../../../components/common/SetupMascotGuide';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 import { Button } from '../../../components/buttons/Button';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../theme';
@@ -43,7 +45,7 @@ export const GoalSettingScreen = () => {
   const [targetDate, setTargetDate] = useState('');
   
   // AI States
-  const [aiRecommendation, setAiRecommendation] = useState('Select a goal to see your personalized AI recommendation.');
+  const [aiRecommendation, setAiRecommendation] = useState("Pick a goal and I'll tell you how we'll get there.");
   const [isAiLoading, setIsAiLoading] = useState(false);
 
   const goals: GoalOption[] = [
@@ -197,9 +199,30 @@ export const GoalSettingScreen = () => {
             onBackPress={() => navigation.goBack()}
           />
 
-          {/* Title */}
-          <Text style={styles.title}>What is your primary goal?</Text>
-          <Text style={styles.subtitle}>This helps us customize your path.</Text>
+          <SetupMascotGuide
+            mood={
+              selectedGoal === 'Lose Weight'
+                ? 'determined'
+                : selectedGoal === 'Gain Muscle'
+                ? 'flex'
+                : selectedGoal === 'Endurance'
+                ? 'push'
+                : selectedGoal === 'General Health'
+                ? 'happy'
+                : 'thinking'
+            }
+            message={
+              selectedGoal === 'Lose Weight'
+                ? "Let's burn it off, one step at a time!"
+                : selectedGoal === 'Gain Muscle'
+                ? "Time to build some muscle! Let's get strong."
+                : selectedGoal === 'Endurance'
+                ? 'Going the distance? I love it!'
+                : selectedGoal === 'General Health'
+                ? 'Feeling good every day. Great choice!'
+                : 'What are we working towards together?'
+            }
+          />
 
           {/* Goal Options */}
           <View style={styles.goalsGrid}>
@@ -280,10 +303,8 @@ export const GoalSettingScreen = () => {
           {/* AI Recommendation */}
           <View style={[styles.recommendationCard, isAiLoading && styles.recommendationCardLoading]}>
             <View style={styles.recommendationHeader}>
-              <View style={styles.aiIconContainer}>
-                <Ionicons name="sparkles" size={18} color="#FFFFFF" />
-              </View>
-              <Text style={styles.recommendationTitle}>AI</Text>
+              <AnimatedMascot size={34} mood={isAiLoading ? 'thinking' : 'talking'} decorative />
+              <Text style={styles.recommendationTitle}>Buffy</Text>
               {isAiLoading && <ActivityIndicator size="small" color={theme.colors.primary} style={{ marginLeft: 'auto' }} />}
             </View>
             
@@ -430,13 +451,14 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.primaryAlpha,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
   },
   targetContent: {
     flex: 1,
+    minWidth: 0, // let the row shrink so the unit / chevron stay inside the card
   },
   targetLabel: {
     fontSize: 11,
@@ -451,10 +473,15 @@ const styles = StyleSheet.create({
   },
   targetInput: {
     flex: 1,
+    // On web a text field has a built-in minimum width that pushed "kg" and the chevron
+    // out of the card; allow it to shrink to the space that's left.
+    minWidth: 0,
+    width: 0,
     fontSize: 20,
     fontWeight: '600',
     color: theme.colors.text,
     padding: 0,
+    ...({ outlineStyle: 'none', outlineWidth: 0 } as object),
   },
   targetUnit: {
     fontSize: 16,
@@ -502,6 +529,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#0B5F0B',
+    marginLeft: 8,
   },
   recommendationText: {
     fontSize: 14,

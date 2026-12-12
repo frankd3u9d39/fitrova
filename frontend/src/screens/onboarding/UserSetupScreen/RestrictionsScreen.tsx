@@ -16,6 +16,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RootStackParamList } from '../../../navigation/types';
 import { ProgressHeader } from '../../../components/common/ProgressHeader';
+import { SetupMascotGuide } from '../../../components/common/SetupMascotGuide';
 import { CustomAlert } from '../../../components/common/CustomAlert';
 import { Button } from '../../../components/buttons/Button';
 import { Ionicons } from '@expo/vector-icons';
@@ -199,9 +200,22 @@ export const RestrictionsScreen = () => {
           onBackPress={() => navigation.goBack()}
         />
 
-        {/* Title */}
-        <Text style={styles.title}>Any restrictions?</Text>
-        <Text style={styles.subtitle}>Safety and nutrition come first.</Text>
+        <SetupMascotGuide
+          mood={
+            selectedAllergies.some((a) => a !== 'None') || selectedConditions.some((c) => c !== 'None')
+              ? 'thinking'
+              : selectedDiet
+              ? 'happy'
+              : 'talking'
+          }
+          message={
+            selectedAllergies.some((a) => a !== 'None') || selectedConditions.some((c) => c !== 'None')
+              ? "Noted. I'll keep those off your plate and plan around them."
+              : selectedDiet
+              ? "Got it, I'll plan your meals around that."
+              : "Anything you can't or don't eat? Tell me and I'll plan around it."
+          }
+        />
 
         {/* Dietary Preferences */}
         <View style={styles.section}>
