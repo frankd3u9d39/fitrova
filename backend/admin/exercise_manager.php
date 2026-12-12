@@ -162,6 +162,8 @@ if (!function_exists('getWorkoutImage')) {
             }
         }
     </script>
+    <?php include __DIR__ . '/includes/light_theme.php'; ?>
+
     <style type="text/tailwindcss">
         @layer utilities {
             .card-shadow { box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.2); }
@@ -174,10 +176,10 @@ if (!function_exists('getWorkoutImage')) {
     <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <!-- TopNavBar -->
-    <?php include __DIR__ . '/includes/header.php'; ?>
+    <?php $adminHeaderLight = true; include __DIR__ . '/includes/header.php'; ?>
 
     <!-- Main Content Canvas -->
-    <main class="ml-0 md:ml-64 mt-16 p-4 md:p-8 w-full max-w-7xl">
+    <main class="ml-0 md:ml-[17rem] md:mt-4 md:mr-4 md:mb-4 md:rounded-[2rem] bg-surface min-w-0 flex-1 pt-24 px-4 md:px-8 pb-8 min-h-screen md:min-h-[calc(100vh-2rem)]">
         <!-- Page Header -->
         <div class="flex justify-between items-end mb-10 mt-4">
             <div>

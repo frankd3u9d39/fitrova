@@ -183,6 +183,8 @@ $slides = $slidesStmt ? $slidesStmt->fetchAll(PDO::FETCH_ASSOC) : [];
             }
         }
     </script>
+    <?php include __DIR__ . '/includes/light_theme.php'; ?>
+
     <style type="text/tailwindcss">
         @layer utilities {
             .neon-glow { filter: drop-shadow(0 0 8px rgba(19, 236, 19, 0.4)); }
@@ -195,12 +197,13 @@ $slides = $slidesStmt ? $slidesStmt->fetchAll(PDO::FETCH_ASSOC) : [];
     <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <!-- Main Content Area -->
-    <main class="ml-0 md:ml-64 flex-1 flex flex-col relative min-h-screen">
+    <main class="ml-0 md:ml-[17rem] md:my-4 md:mr-4 md:pt-6 md:rounded-[2rem] bg-surface min-w-0 flex-1 flex flex-col relative min-h-screen md:min-h-[calc(100vh-2rem)]">
         <!-- Header -->
         <?php
         $headerSearchPlaceholder = "Search page controls...";
         $headerSearchInputId = "searchExperienceInput";
-        include __DIR__ . '/includes/header.php';
+        $adminHeaderLight = true;
+include __DIR__ . '/includes/header.php';
         ?>
 
         <!-- Canvas -->

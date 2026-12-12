@@ -401,6 +401,8 @@ if (empty($notifications)) {
             }
         }
     </script>
+    <?php include __DIR__ . '/includes/light_theme.php'; ?>
+
     <style type="text/tailwindcss">
         @layer utilities {
             .neon-glow { filter: drop-shadow(0 0 8px rgba(19, 236, 19, 0.4)); }
@@ -414,12 +416,13 @@ if (empty($notifications)) {
     <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <!-- Main Content Area -->
-    <main class="ml-0 md:ml-64 flex-1 flex flex-col relative min-h-screen">
+    <main class="ml-0 md:ml-[17rem] md:my-4 md:mr-4 md:pt-6 md:rounded-[2rem] bg-surface min-w-0 flex-1 flex flex-col relative min-h-screen md:min-h-[calc(100vh-2rem)]">
         <!-- TopNavBar -->
         <?php
         $headerSearchPlaceholder = "Search analytics...";
         $headerSearchInputId = "searchAnalyticsInput";
-        include __DIR__ . '/includes/header.php';
+        $adminHeaderLight = true;
+include __DIR__ . '/includes/header.php';
         ?>
 
         <!-- Canvas -->
@@ -627,18 +630,18 @@ if (empty($notifications)) {
                                     <?php elseif ($s['setting_key'] === 'ai_model_primary'): ?>
                                         <select name="settings[<?php echo $s['setting_key']; ?>]"
                                             class="w-full bg-surface-container/50 border border-outline/30 rounded-2xl p-4 text-on-surface focus:ring-2 focus:ring-primary/50 text-sm font-body outline-none transition-all">
-                                            <option value="deepseek-chat" <?php echo $s['setting_value'] === 'deepseek-chat' ? 'selected' : ''; ?>>⚡ DeepSeek Chat (V3 - Fast &amp; Smart)</option>
-                                            <option value="deepseek-reasoner" <?php echo $s['setting_value'] === 'deepseek-reasoner' ? 'selected' : ''; ?>>🧠 DeepSeek Reasoner (R1 - Deep Logic)</option>
-                                            <option value="gemini-3.1-flash-lite" <?php echo $s['setting_value'] === 'gemini-3.1-flash-lite' ? 'selected' : ''; ?>>✨ Google Gemini 3.1 Flash Lite</option>
-                                            <option value="gemini-1.5-flash" <?php echo $s['setting_value'] === 'gemini-1.5-flash' ? 'selected' : ''; ?>>✨ Google Gemini 1.5 Flash</option>
-                                            <option value="google/gemma-3-4b-it" <?php echo $s['setting_value'] === 'google/gemma-3-4b-it' ? 'selected' : ''; ?>>🤗 Hugging Face Gemma 3 4B</option>
+                                            <option value="deepseek-chat" <?php echo $s['setting_value'] === 'deepseek-chat' ? 'selected' : ''; ?>>DeepSeek Chat (V3 - Fast &amp; Smart)</option>
+                                            <option value="deepseek-reasoner" <?php echo $s['setting_value'] === 'deepseek-reasoner' ? 'selected' : ''; ?>>DeepSeek Reasoner (R1 - Deep Logic)</option>
+                                            <option value="gemini-3.1-flash-lite" <?php echo $s['setting_value'] === 'gemini-3.1-flash-lite' ? 'selected' : ''; ?>>Google Gemini 3.1 Flash Lite</option>
+                                            <option value="gemini-1.5-flash" <?php echo $s['setting_value'] === 'gemini-1.5-flash' ? 'selected' : ''; ?>>Google Gemini 1.5 Flash</option>
+                                            <option value="google/gemma-3-4b-it" <?php echo $s['setting_value'] === 'google/gemma-3-4b-it' ? 'selected' : ''; ?>>Hugging Face Gemma 3 4B</option>
                                         </select>
                                     <?php elseif ($s['setting_key'] === 'ai_provider'): ?>
                                         <select name="settings[<?php echo $s['setting_key']; ?>]"
                                             class="w-full bg-surface-container/50 border border-outline/30 rounded-2xl p-4 text-on-surface focus:ring-2 focus:ring-primary/50 text-sm font-body outline-none transition-all">
-                                            <option value="deepseek" <?php echo $s['setting_value'] === 'deepseek' ? 'selected' : ''; ?>>🚀 DeepSeek AI (Primary)</option>
-                                            <option value="gemini" <?php echo $s['setting_value'] === 'gemini' ? 'selected' : ''; ?>>✨ Google Gemini (Fallback/Primary)</option>
-                                            <option value="gemma" <?php echo $s['setting_value'] === 'gemma' ? 'selected' : ''; ?>>🤗 Hugging Face Gemma (Fallback)</option>
+                                            <option value="deepseek" <?php echo $s['setting_value'] === 'deepseek' ? 'selected' : ''; ?>>DeepSeek AI (Primary)</option>
+                                            <option value="gemini" <?php echo $s['setting_value'] === 'gemini' ? 'selected' : ''; ?>>Google Gemini (Fallback/Primary)</option>
+                                            <option value="gemma" <?php echo $s['setting_value'] === 'gemma' ? 'selected' : ''; ?>>Hugging Face Gemma (Fallback)</option>
                                         </select>
                                     <?php else: ?>
                                         <input type="text" name="settings[<?php echo $s['setting_key']; ?>]"

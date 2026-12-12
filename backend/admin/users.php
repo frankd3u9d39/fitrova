@@ -218,15 +218,18 @@ try {
             }
         }
     </script>
+    <?php include __DIR__ . '/includes/light_theme.php'; ?>
+
 </head>
 <body class="bg-surface text-on-surface font-body antialiased selection:bg-primary/30 min-h-screen flex">
 
     <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <!-- Main Content Area -->
-    <div class="flex-1 ml-0 md:ml-64 flex flex-col min-h-screen relative">
+    <div class="ml-0 md:ml-[17rem] md:my-4 md:mr-4 md:rounded-[2rem] bg-surface min-w-0 flex-1 flex flex-col relative min-h-screen md:min-h-[calc(100vh-2rem)]">
         <!-- TopNavBar -->
         <?php
+        $adminHeaderLight = true;
         $headerSearchPlaceholder = "Search Users...";
         $headerSearchInputId = "searchInput";
         $headerSearchOnInput = "filterTable()";
@@ -275,10 +278,10 @@ try {
                 <!-- Navigation Tabs -->
                 <div class="flex border-b border-outline/20 gap-4 mb-1">
                     <button id="tabBtnProfiles" onclick="switchTab('profiles')" class="tab-btn px-6 py-3 border-b-2 border-primary text-primary font-bold text-sm tracking-tight transition-all bg-primary/5 rounded-t-xl">
-                        👤 Athlete Profiles
+                        <span class="material-symbols-outlined text-[18px] align-middle">person</span> Athlete Profiles
                     </button>
                     <button id="tabBtnPayments" onclick="switchTab('payments')" class="tab-btn px-6 py-3 border-b-2 border-transparent text-on-surface-variant font-semibold text-sm tracking-tight hover:text-primary transition-all hover:bg-surface-container rounded-t-xl">
-                        ₦ Paystack Transactions
+                        <span class="material-symbols-outlined text-[18px] align-middle">payments</span> Paystack Transactions
                     </button>
                 </div>
 
@@ -676,9 +679,9 @@ try {
                     <div>
                         <label class="font-label text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Subscription Tier</label>
                         <select name="subscription_tier" id="editSubscriptionTier" class="w-full bg-surface-container/50 border border-outline/30 rounded-2xl p-3 text-on-surface outline-none focus:ring-2 focus:ring-primary/50 text-xs font-body">
-                            <option value="free">🍃 Free Tier (Trial Mode)</option>
-                            <option value="premium">✨ Premium Tier (Naira ₦1,500/mo)</option>
-                            <option value="advanced_premium">🚀 Advanced Premium (Naira ₦3,000/mo)</option>
+                            <option value="free">Free Tier (Trial Mode)</option>
+                            <option value="premium">Premium Tier (Naira ₦1,500/mo)</option>
+                            <option value="advanced_premium">Advanced Premium (Naira ₦3,000/mo)</option>
                         </select>
                     </div>
                     <div>

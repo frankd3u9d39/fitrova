@@ -51,16 +51,22 @@ $adminFullName = ($adminUser)
 ?>
 
 <!-- TopNavBar Component -->
-<header class="fixed top-0 right-0 w-full md:w-[calc(100%-16rem)] z-40 bg-surface/80 backdrop-blur-xl flex justify-between items-center h-16 px-4 md:px-8 border-b border-outline/20">
+<?php
+// The dashboard page sets $adminHeaderLight = true so the bar sits inside its light rounded panel.
+$headerBarClass = !empty($adminHeaderLight)
+    ? 'top-0 md:top-4 md:right-4 w-full md:w-[calc(100%-18rem)] md:rounded-t-[2rem] rounded-b-none bg-[#EEF4F0]'
+    : 'top-0 right-0 w-full md:w-[calc(100%-16rem)] bg-surface/80 backdrop-blur-xl border-b border-outline/20';
+?>
+<header class="fixed <?php echo $headerBarClass; ?> z-40 flex justify-between items-center gap-2 h-16 px-3 md:px-8">
     <!-- Hamburger button for mobile sidebar -->
     <button onclick="toggleMobileSidebar(event)" class="md:hidden text-on-surface-variant hover:text-primary transition-colors flex items-center p-2 rounded-full hover:bg-surface-container/50 mr-2">
         <span class="material-symbols-outlined">menu</span>
     </button>
 
     <!-- Search Bar Section -->
-    <div class="flex-1">
+    <div class="flex-1 min-w-0">
         <?php if (isset($headerSearchPlaceholder)): ?>
-            <div class="flex items-center gap-4 focus-within:ring-2 focus-within:ring-primary/50 rounded-full bg-surface-variant/50 px-4 py-2 w-96 transition-all">
+            <div class="flex items-center gap-4 focus-within:ring-2 focus-within:ring-primary/50 rounded-full bg-surface-variant/50 border border-outline/40 px-3 md:px-4 py-2 w-full max-w-sm md:w-96 transition-all">
                 <span class="material-symbols-outlined text-on-surface-variant text-sm">search</span>
                 <input 
                     id="<?php echo htmlspecialchars($headerSearchInputId ?? 'searchInput'); ?>" 
@@ -75,7 +81,7 @@ $adminFullName = ($adminUser)
     </div>
 
     <!-- Right Controls Section -->
-    <div class="flex items-center gap-6 relative">
+    <div class="flex items-center gap-1 md:gap-6 relative shrink-0">
         <!-- Notification Bell Dropdown Button -->
         <div class="relative">
             <button onclick="toggleBellDropdown(event)" class="text-on-surface-variant hover:text-primary transition-colors relative flex items-center p-2 rounded-full hover:bg-surface-container/50">
@@ -273,12 +279,36 @@ function closeEditProfileModal() {
 function previewAndConvertImage(event) {
     const file = event.target.files[0];
     if (!file) return;
+    const errContainer = document.getElementById('editProfileError');
+    errContainer.classList.add('hidden');
 
-    // Preview
+    // Shrink the photo to a 256px square JPEG first. A phone photo is several MB, which is too big to send and
+    // store in the database; a small avatar is about 15 KB and always saves.
     const reader = new FileReader();
+    reader.onerror = function() {
+        errContainer.textContent = 'Could not read that file. Please choose another image.';
+        errContainer.classList.remove('hidden');
+    };
     reader.onload = function(e) {
-        document.getElementById('editProfileAvatarPreview').src = e.target.result;
-        document.getElementById('editProfilePicBase64').value = e.target.result;
+        const img = new Image();
+        img.onerror = function() {
+            errContainer.textContent = 'That file is not a usable image. Please choose a JPG or PNG.';
+            errContainer.classList.remove('hidden');
+        };
+        img.onload = function() {
+            const SIZE = 256;
+            const side = Math.min(img.width, img.height);
+            const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+            const canvas = document.createElement('canvas');
+            canvas.width = SIZE; canvas.height = SIZE;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, SIZE, SIZE);
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, SIZE, SIZE);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            document.getElementById('editProfileAvatarPreview').src = dataUrl;
+            document.getElementById('editProfilePicBase64').value = dataUrl;
+        };
+        img.src = e.target.result;
     };
     reader.readAsDataURL(file);
 }
@@ -310,7 +340,14 @@ function submitAdminProfile(event) {
             profile_picture: profilePic
         })
     })
-    .then(res => res.json())
+    .then(res => res.text().then(text => {
+        // The server should answer with JSON; if PHP printed an error page instead, say so plainly
+        try { return JSON.parse(text); }
+        catch (e) {
+            console.error('update_profile.php returned non-JSON:', text.slice(0, 500));
+            throw new Error('The server could not save your profile (unexpected response). Please try again.');
+        }
+    }))
     .then(data => {
         if (data.status === 'success') {
             submitBtn.textContent = 'SAVED!';

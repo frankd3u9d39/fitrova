@@ -5,8 +5,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
 if (!function_exists('isActive')) {
     function isActive($pageName, $current) {
         return ($pageName === $current)
-            ? 'bg-primary-container text-on-primary-container font-bold italic'
-            : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface';
+            ? 'bg-white/10 text-white font-bold ring-1 ring-white/10'
+            : 'text-slate-400 hover:bg-white/5 hover:text-white';
     }
 }
 
@@ -27,66 +27,105 @@ try {
 }
 $stats = ['ai_generations' => $aiGenerationsToday];
 ?>
+<style>@media (max-height:700px){ #adminSidebar .sb-buffy .bf{ --bf:42px !important } #adminSidebar .sb-buffy .w-\[68px\]{ width:46px } }</style>
+<?php require_once __DIR__ . '/buffy.php'; echo buffy_mascot_css(); ?>
 <!-- SideNavBar Component -->
-<nav id="adminSidebar" class="flex flex-col h-screen w-64 fixed left-0 top-0 bg-surface shadow-2xl p-4 z-50 border-r border-outline/20 transition-transform duration-300 -translate-x-full md:translate-x-0">
-    <div class="mb-10 mt-4 px-4">
-        <h1 class="font-display text-2xl font-extrabold tracking-tighter text-on-surface">Fitrova<span class="text-primary">.</span></h1>
-        <p class="font-body text-xs font-bold uppercase tracking-widest text-on-surface-variant mt-1">Admin Nexus</p>
+<nav id="adminSidebar" class="flex flex-col h-screen w-64 fixed left-0 top-0 bg-[#08110C] p-4 z-50 border-r border-white/5 transition-transform duration-300 -translate-x-full md:translate-x-0">
+    <!-- Brand -->
+    <div class="mt-1 mb-6 [@media(max-height:700px)]:mb-3 px-2 flex items-center gap-2.5">
+        <img src="logo-mark.png" alt="Fitrova" class="h-9 w-auto" />
+        <h1 class="font-display text-xl font-extrabold tracking-tight text-white">Fitrova<span class="text-primary">.</span></h1>
     </div>
-    
-    <div class="flex-1 space-y-2 font-body text-sm font-medium tracking-tight">
+
+    <!-- Workspace pill -->
+    <div class="mb-5 flex shrink-0 items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-2.5 [@media(max-height:760px)]:hidden">
+        <div class="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center overflow-hidden">
+            <?php echo buffy_mascot(26); ?>
+        </div>
+        <div class="min-w-0">
+            <p class="text-[9px] font-bold uppercase tracking-widest text-slate-500">Workspace</p>
+            <p class="text-sm font-bold text-white truncate">Admin Nexus</p>
+        </div>
+    </div>
+
+    <p class="px-3 mb-2 [@media(max-height:700px)]:mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">Navigation</p>
+    <div class="flex-1 min-h-0 overflow-y-auto space-y-1.5 font-body text-sm font-medium tracking-tight [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <!-- Dashboard -->
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 <?php echo isActive('index.php', $current_page); ?>" href="index.php">
-            <span class="material-symbols-outlined" <?php echo activeIcon('index.php', $current_page); ?>>dashboard</span>
+        <a class="flex items-center gap-3 px-3.5 py-3 [@media(max-height:700px)]:py-1.5 rounded-2xl transition-all duration-200 active:scale-95 <?php echo isActive('index.php', $current_page); ?>" href="index.php">
+            <span class="material-symbols-outlined text-primary" <?php echo activeIcon('index.php', $current_page); ?>>dashboard</span>
             Dashboard
         </a>
-        
+
         <!-- Users -->
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 <?php echo isActive('users.php', $current_page); ?>" href="users.php">
-            <span class="material-symbols-outlined" <?php echo activeIcon('users.php', $current_page); ?>>group</span>
+        <a class="flex items-center gap-3 px-3.5 py-3 [@media(max-height:700px)]:py-1.5 rounded-2xl transition-all duration-200 active:scale-95 <?php echo isActive('users.php', $current_page); ?>" href="users.php">
+            <span class="material-symbols-outlined text-primary" <?php echo activeIcon('users.php', $current_page); ?>>group</span>
             Users
         </a>
-        
+
         <!-- Content Control (Exercise Matrix) -->
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 <?php echo isActive('exercise_manager.php', $current_page); ?>" href="exercise_manager.php">
-            <span class="material-symbols-outlined" <?php echo activeIcon('exercise_manager.php', $current_page); ?>>movie</span>
+        <a class="flex items-center gap-3 px-3.5 py-3 [@media(max-height:700px)]:py-1.5 rounded-2xl transition-all duration-200 active:scale-95 <?php echo isActive('exercise_manager.php', $current_page); ?>" href="exercise_manager.php">
+            <span class="material-symbols-outlined text-primary" <?php echo activeIcon('exercise_manager.php', $current_page); ?>>movie</span>
             Content
         </a>
-        
+
         <!-- Analytics & Settings (AI Control) -->
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 <?php echo isActive('ai_control.php', $current_page); ?>" href="ai_control.php">
-            <span class="material-symbols-outlined" <?php echo activeIcon('ai_control.php', $current_page); ?>>insights</span>
+        <a class="flex items-center gap-3 px-3.5 py-3 [@media(max-height:700px)]:py-1.5 rounded-2xl transition-all duration-200 active:scale-95 <?php echo isActive('ai_control.php', $current_page); ?>" href="ai_control.php">
+            <span class="material-symbols-outlined text-primary" <?php echo activeIcon('ai_control.php', $current_page); ?>>insights</span>
             Analytics
         </a>
-        
+
         <!-- App Experience -->
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 <?php echo isActive('app_experience.php', $current_page); ?>" href="app_experience.php">
-            <span class="material-symbols-outlined" <?php echo activeIcon('app_experience.php', $current_page); ?>>phone_iphone</span>
+        <a class="flex items-center gap-3 px-3.5 py-3 [@media(max-height:700px)]:py-1.5 rounded-2xl transition-all duration-200 active:scale-95 <?php echo isActive('app_experience.php', $current_page); ?>" href="app_experience.php">
+            <span class="material-symbols-outlined text-primary" <?php echo activeIcon('app_experience.php', $current_page); ?>>phone_iphone</span>
             App Experience
         </a>
-        
-        <!-- Logout -->
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 text-red-500 hover:bg-red-500/10 hover:text-red-600" href="logout.php">
-            <span class="material-symbols-outlined">logout</span>
-            Logout
-        </a>
     </div>
-    
-    <div class="mt-auto pt-4 space-y-3">
-        <!-- AI Heartbeat Status Card -->
-        <div class="p-4 bg-primary/10 border border-primary/20 rounded-2xl">
-            <p class="text-[10px] font-bold text-primary mb-1 uppercase tracking-widest">AI Heartbeat</p>
-            <div class="flex items-center space-x-2">
-                <div class="w-2.5 h-2.5 <?php echo ($stats['ai_generations'] > 0) ? 'bg-primary animate-pulse neon-glow' : 'bg-slate-400'; ?> rounded-full"></div>
-                <p class="text-sm text-on-surface font-bold"><?php echo $stats['ai_generations']; ?> Today</p>
+
+    <div class="mt-auto shrink-0 pt-4 space-y-3 [@media(max-height:700px)]:space-y-2 [@media(max-height:700px)]:pt-2">
+        <!-- Buffy status card: the old "AI Heartbeat" counter, now said by the mascot -->
+        <div class="relative rounded-2xl bg-gradient-to-br from-primary/15 to-primary/5 border border-primary/20 py-4 pl-4 pr-3 [@media(max-height:700px)]:py-2 [@media(max-height:700px)]:pl-3 sb-buffy">
+            <div class="flex items-center gap-2">
+                <div class="min-w-0 flex-1">
+                    <p class="text-[10px] font-bold text-primary mb-1 uppercase tracking-widest flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full <?php echo ($stats['ai_generations'] > 0) ? 'bg-primary animate-pulse' : 'bg-slate-500'; ?>"></span>
+                        Buffy
+                    </p>
+                    <p class="text-xs text-slate-200 font-semibold leading-snug">
+                        <?php echo ($stats['ai_generations'] > 0)
+                            ? ($stats['ai_generations'] . ' AI plan' . ($stats['ai_generations'] === 1 ? '' : 's') . ' made today.')
+                            : 'No AI plans yet today.'; ?>
+                    </p>
+                </div>
+                <span class="relative shrink-0 flex items-end justify-center w-[68px]">
+                    <span class="absolute inset-x-1 bottom-0 top-3 rounded-full bg-primary/25 blur-xl"></span>
+                    <span class="relative"><?php echo buffy_mascot(60); ?></span>
+                </span>
             </div>
         </div>
-        
+
         <!-- Export Action -->
-        <button onclick="globalExportData()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-surface-container-high text-on-surface font-bold hover:bg-primary hover:text-on-primary transition-all duration-300 active:scale-95 border border-primary/20 text-xs">
+        <button onclick="globalExportData()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 [@media(max-height:700px)]:py-1.5 rounded-2xl bg-white/5 text-slate-200 font-bold hover:bg-primary hover:text-[#08110C] transition-all duration-300 active:scale-95 border border-white/10 text-xs">
             <span class="material-symbols-outlined text-[18px]">download</span>
             Export Data
         </button>
+
+        <!-- Account -->
+        <div class="flex items-center gap-3 pt-3 border-t border-white/10">
+            <?php
+                $sbName  = (isset($adminUser) && $adminUser) ? trim(($adminUser['first_name'] ?? '') . ' ' . ($adminUser['last_name'] ?? '')) : 'Admin';
+                $sbPhoto = (isset($adminUser) && $adminUser && !empty($adminUser['profile_picture'])) ? $adminUser['profile_picture'] : 'buffy.png';
+            ?>
+            <div class="w-10 h-10 rounded-full overflow-hidden bg-primary/15 flex items-center justify-center shrink-0">
+                <img src="<?php echo htmlspecialchars($sbPhoto); ?>" alt="" class="w-full h-full object-cover" />
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[9px] font-bold uppercase tracking-widest text-slate-500">User account</p>
+                <p class="text-sm font-bold text-white truncate"><?php echo htmlspecialchars($sbName !== '' ? $sbName : 'Admin'); ?></p>
+            </div>
+            <a href="logout.php" title="Log out" aria-label="Log out" class="shrink-0 p-2 rounded-full text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                <span class="material-symbols-outlined text-[20px]">logout</span>
+            </a>
+        </div>
     </div>
 </nav>
 

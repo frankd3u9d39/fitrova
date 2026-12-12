@@ -70,6 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+<?php require_once __DIR__ . '/includes/buffy.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -77,314 +78,242 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <title>Fitrova Admin - Nexus Gateway</title>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet" />
+    <title>Fitrova Admin - Sign in</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <?php echo buffy_mascot_css(); ?>
     <style>
         :root {
+            --ink: #0B1F14;
+            --muted: #64748b;
+            --line: #e2e8f0;
             --primary: #13ec13;
-            --primary-dim: #06bf06;
-            --bg-dark: #070a12;
-            --surface-glass: rgba(255, 255, 255, 0.03);
-            --border-glass: rgba(255, 255, 255, 0.08);
-            --text-main: #f8faf8;
-            --text-muted: #94a3b8;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: 'Manrope', sans-serif;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
-            position: relative;
+            padding: 1.5rem;
+            font-family: 'Manrope', sans-serif;
+            color: var(--ink);
+            overflow-x: hidden;
+            /* soft pastel wash, like the reference */
+            background:
+                radial-gradient(60rem 36rem at 8% 12%, #d9f5e3 0%, rgba(217, 245, 227, 0) 60%),
+                radial-gradient(50rem 34rem at 95% 8%, #ead9ff 0%, rgba(234, 217, 255, 0) 60%),
+                radial-gradient(50rem 36rem at 92% 100%, #ffe3cf 0%, rgba(255, 227, 207, 0) 60%),
+                radial-gradient(46rem 30rem at 0% 100%, #d6ecff 0%, rgba(214, 236, 255, 0) 60%),
+                #f6f8f7;
         }
 
-        /* Glowing background spots */
-        .glow-spot {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(140px);
-            z-index: 1;
-            pointer-events: none;
-            opacity: 0.65;
-        }
-
-        .glow-green {
-            bottom: -10%;
-            left: -10%;
-            width: 50vw;
-            height: 50vw;
-            background: radial-gradient(circle, rgba(19, 236, 19, 0.15) 0%, rgba(19, 236, 19, 0) 70%);
-        }
-
-        .glow-orange {
-            top: -10%;
-            right: -10%;
-            width: 45vw;
-            height: 45vw;
-            background: radial-gradient(circle, rgba(251, 146, 60, 0.08) 0%, rgba(251, 146, 60, 0) 70%);
-        }
-
-        /* Card Container */
-        .login-card {
+        .shell {
             width: 100%;
-            max-width: 440px;
-            padding: 2.5rem;
-            background: var(--surface-glass);
-            border: 1px solid var(--border-glass);
-            border-radius: 2rem;
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-            z-index: 10;
-            animation: cardFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            position: relative;
-        }
-
-        @keyframes cardFadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Branding */
-        .branding {
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-
-        .branding h1 {
-            font-size: 2.25rem;
-            font-weight: 800;
-            letter-spacing: -0.05em;
-            color: var(--text-main);
-            margin-bottom: 0.25rem;
-        }
-
-        .branding h1 span {
-            color: var(--primary);
-        }
-
-        .branding p {
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--text-muted);
-        }
-
-        /* Form Controls */
-        .form-group {
-            margin-bottom: 1.5rem;
-            position: relative;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 0.65rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--text-muted);
-            margin-bottom: 0.5rem;
-        }
-
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-icon {
-            position: absolute;
-            left: 1rem;
-            color: var(--text-muted);
-            font-size: 1.25rem;
-            user-select: none;
-            transition: color 0.3s ease;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 1rem 1rem 1rem 3rem;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 1rem;
-            color: var(--text-main);
-            font-family: inherit;
-            font-size: 0.9rem;
-            outline: none;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .form-input:hover {
-            border-color: rgba(19, 236, 19, 0.3);
-            background: rgba(255, 255, 255, 0.06);
-        }
-
-        .form-input:focus {
-            border-color: var(--primary);
-            background: rgba(255, 255, 255, 0.08);
-            box-shadow: 0 0 12px rgba(19, 236, 19, 0.15);
-        }
-
-        .form-input:focus+.input-icon {
-            color: var(--primary);
-        }
-
-        /* Submit Button */
-        .btn-submit {
-            width: 100%;
+            max-width: 1040px;
+            min-height: 600px;
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            gap: 1rem;
             padding: 1rem;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dim) 100%);
-            border: none;
-            border-radius: 1rem;
-            color: #0c140c;
-            font-family: inherit;
-            font-size: 0.85rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 8px 20px -4px rgba(19, 236, 19, 0.3);
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 2.25rem;
+            box-shadow: 0 30px 80px -24px rgba(11, 31, 20, 0.28);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+        /* ---- Left: the picture panel ---- */
+        .hero {
+            position: relative;
+            border-radius: 1.75rem;
+            overflow: hidden;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            margin-top: 2rem;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.75rem;
+            color: #fff;
+            background:
+                radial-gradient(28rem 22rem at 70% 78%, rgba(19, 236, 19, 0.34) 0%, rgba(19, 236, 19, 0) 62%),
+                radial-gradient(20rem 16rem at 12% 8%, rgba(120, 90, 255, 0.28) 0%, rgba(120, 90, 255, 0) 60%),
+                linear-gradient(160deg, #0b1f14 0%, #06100a 100%);
         }
 
-        .btn-submit:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px -2px rgba(19, 236, 19, 0.45);
-        }
+        .hero-top { display: flex; align-items: center; gap: .6rem; position: relative; z-index: 2; }
+        .hero-top img { height: 34px; width: auto; }
+        .hero-top span { font-weight: 800; font-size: 1.35rem; letter-spacing: -0.03em; }
+        .hero-top b { color: var(--primary); }
 
-        .btn-submit:active {
-            transform: translateY(0);
+        .hero-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; }
+        .hero-ring {
+            position: absolute; width: 22rem; height: 22rem; border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 0 80px rgba(19, 236, 19, 0.12), 0 0 90px rgba(19, 236, 19, 0.1);
         }
+        .hero-ring.two { width: 28rem; height: 28rem; border-color: rgba(255, 255, 255, 0.05); box-shadow: none; }
 
-        /* Error Banner */
+        .hero-copy { position: relative; z-index: 2; }
+        .hero-copy h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+        .hero-copy p { margin-top: .5rem; font-size: .85rem; color: rgba(255, 255, 255, 0.62); font-weight: 500; line-height: 1.5; max-width: 22rem; }
+
+        /* ---- Right: the form ---- */
+        .panel { display: flex; flex-direction: column; justify-content: center; padding: 1.5rem 2.75rem; }
+        .panel-inner { width: 100%; max-width: 360px; margin: 0 auto; }
+
+        .mobile-brand { display: none; align-items: center; justify-content: center; gap: .5rem; margin-bottom: 1.25rem; }
+        .mobile-brand img { height: 30px; width: auto; }
+        .mobile-brand span { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.03em; }
+
+        .panel h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; text-align: center; line-height: 1.1; }
+        .panel .sub { text-align: center; margin: .6rem 0 1.75rem; color: var(--muted); font-size: .85rem; font-weight: 500; }
+
         .error-banner {
-            background: rgba(239, 68, 68, 0.1);
-            border: 1px solid rgba(239, 68, 68, 0.2);
-            border-radius: 1rem;
-            padding: 0.85rem 1rem;
-            color: #f87171;
-            font-size: 0.8rem;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 1.5rem;
-            animation: shake 0.4s ease-in-out;
+            display: flex; align-items: center; gap: .65rem;
+            background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+            border-radius: 1rem; padding: .8rem 1rem; margin-bottom: 1.1rem;
+            font-size: .8rem; font-weight: 600; animation: shake .4s ease-in-out;
         }
+        .error-banner .material-symbols-outlined { font-size: 1.2rem; flex-shrink: 0; }
+        @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 
-        @keyframes shake {
-
-            0%,
-            100% {
-                transform: translateX(0);
-            }
-
-            25% {
-                transform: translateX(-6px);
-            }
-
-            75% {
-                transform: translateX(6px);
-            }
+        .field { position: relative; margin-bottom: .9rem; }
+        .field .lead {
+            position: absolute; left: 1.05rem; top: 50%; transform: translateY(-50%);
+            color: #94a3b8; font-size: 1.2rem; pointer-events: none; transition: color .2s;
         }
-
-        .error-banner span {
-            font-size: 1.2rem;
-            flex-shrink: 0;
+        .field input {
+            width: 100%; height: 3.4rem; padding: 0 3rem 0 2.9rem;
+            background: #fff; border: 1px solid var(--line); border-radius: 999px;
+            font: 600 .9rem 'Manrope', sans-serif; color: var(--ink); outline: none;
+            transition: border-color .2s, box-shadow .2s;
         }
+        .field input::placeholder { color: #a3aebd; font-weight: 500; }
+        .field input:hover { border-color: #cbd5e1; }
+        .field input:focus { border-color: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.12); }
+        .field input:focus ~ .lead { color: #16a34a; }
+        .reveal {
+            position: absolute; right: .55rem; top: 50%; transform: translateY(-50%);
+            width: 2.3rem; height: 2.3rem; border: 0; border-radius: 50%; background: transparent;
+            color: #94a3b8; cursor: pointer; display: grid; place-items: center;
+        }
+        .reveal:hover { background: #f1f5f9; color: var(--ink); }
+        .reveal .material-symbols-outlined { font-size: 1.2rem; }
 
-        /* Subtle copyright footer */
-        .footer-text {
-            text-align: center;
-            margin-top: 2rem;
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            letter-spacing: 0.05em;
+        .btn-submit {
+            width: 100%; height: 3.5rem; margin-top: 1.1rem; border: 0; border-radius: 999px;
+            background: var(--ink); color: #fff; cursor: pointer;
+            font: 800 .95rem 'Manrope', sans-serif; letter-spacing: .01em;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 .45rem 0 1.6rem;
+            transition: transform .2s, box-shadow .2s, background .2s;
+            box-shadow: 0 14px 26px -12px rgba(11, 31, 20, .7);
+        }
+        .btn-submit:hover { transform: translateY(-2px); background: #000; }
+        .btn-submit:active { transform: translateY(0); }
+        .btn-submit .badge {
+            width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--primary); color: var(--ink);
+            display: grid; place-items: center; transition: transform .25s;
+        }
+        .btn-submit:hover .badge { transform: rotate(45deg); }
+        .btn-submit .badge .material-symbols-outlined { font-size: 1.3rem; }
+
+        .foot { margin-top: 1.6rem; text-align: center; font-size: .7rem; color: #94a3b8; font-weight: 600; letter-spacing: .04em; }
+        .foot .material-symbols-outlined { font-size: .95rem; vertical-align: -3px; margin-right: .2rem; }
+
+        @media (max-width: 860px) {
+            body { padding: .75rem; align-items: flex-start; }
+            .shell { grid-template-columns: 1fr; min-height: 0; border-radius: 1.75rem; margin-top: .5rem; }
+            .hero { display: none; }
+            .mobile-brand { display: flex; }
+            .panel { padding: 1.25rem .75rem 1.5rem; }
+            .panel h1 { font-size: 1.75rem; }
         }
     </style>
 </head>
 
 <body>
-    <!-- Background Blur Shapes -->
-    <div class="glow-spot glow-green"></div>
-    <div class="glow-spot glow-orange"></div>
-
-    <!-- Main Container -->
-    <div class="login-card">
-        <!-- Branding Logo Header -->
-        <div class="branding" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
-            <div style="display: flex; align-items: center; gap: 0.6rem; justify-content: center;">
-                <img src="/Logo.png" alt="Fitrova Logo" style="height: 38px; width: auto;">
-                <h1 style="margin: 0; font-size: 2.25rem; font-weight: 800; letter-spacing: -0.05em; color: var(--text-main);">Fitrova<span style="color: var(--primary);">.</span></h1>
+    <main class="shell">
+        <!-- Left: picture panel with Buffy -->
+        <section class="hero" aria-hidden="true">
+            <div class="hero-top">
+                <img src="logo-mark.png" alt="" />
+                <span>Fitrova<b>.</b></span>
             </div>
-            <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.95rem; font-weight: 500;">Admin Gateway</p>
-        </div>
-
-        <!-- Feedback Messages -->
-        <?php if (!empty($error)): ?>
-            <div class="error-banner">
-                <span class="material-symbols-outlined">warning</span>
-                <div><?php echo htmlspecialchars($error); ?></div>
+            <div class="hero-stage">
+                <div class="hero-ring two"></div>
+                <div class="hero-ring"></div>
+                <?php echo buffy_mascot(250); ?>
             </div>
-        <?php endif; ?>
+            <div class="hero-copy">
+                <h2>Everything your athletes do, in one place.</h2>
+                <p>Track sign-ups, AI plans and payments, and keep the community running smoothly.</p>
+            </div>
+        </section>
 
-        <!-- Form Elements -->
-        <form action="login.php" method="POST">
-            <!-- Email -->
-            <div class="form-group">
-                <label class="form-label" for="email">Security Identifier (Email)</label>
-                <div class="input-wrapper">
-                    <input class="form-input" id="email" name="email" placeholder="admin@fitrova.com" required
-                        type="email" autocomplete="username" />
-                    <span class="material-symbols-outlined input-icon">alternate_email</span>
+        <!-- Right: the form -->
+        <section class="panel">
+            <div class="panel-inner">
+                <div class="mobile-brand">
+                    <img src="logo-mark.png" alt="" />
+                    <span>Fitrova<b style="color:#16a34a">.</b></span>
                 </div>
+
+                <h1>Hello!<br />Welcome Back</h1>
+                <p class="sub">Sign in to the Fitrova admin dashboard.</p>
+
+                <?php if (!empty($error)): ?>
+                    <div class="error-banner" role="alert">
+                        <span class="material-symbols-outlined">error</span>
+                        <div><?php echo htmlspecialchars($error); ?></div>
+                    </div>
+                <?php endif; ?>
+
+                <form action="login.php" method="POST">
+                    <div class="field">
+                        <input id="email" name="email" type="email" placeholder="Enter Email" required
+                            autocomplete="username" aria-label="Email"
+                            value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" />
+                        <span class="material-symbols-outlined lead">mail</span>
+                    </div>
+
+                    <div class="field">
+                        <input id="password" name="password" type="password" placeholder="Password" required
+                            autocomplete="current-password" aria-label="Password" />
+                        <span class="material-symbols-outlined lead">lock</span>
+                        <button class="reveal" type="button" id="reveal" aria-label="Show password">
+                            <span class="material-symbols-outlined">visibility</span>
+                        </button>
+                    </div>
+
+                    <button class="btn-submit" type="submit">
+                        <span>Sign In</span>
+                        <span class="badge"><span class="material-symbols-outlined">arrow_forward</span></span>
+                    </button>
+                </form>
+
+                <p class="foot"><span class="material-symbols-outlined">verified_user</span>Secure admin portal &bull; Fitrova &copy; 2026</p>
             </div>
+        </section>
+    </main>
 
-            <!-- Password -->
-            <div class="form-group">
-                <label class="form-label" for="password">Access Token (Password)</label>
-                <div class="input-wrapper">
-                    <input class="form-input" id="password" name="password" placeholder="••••••••" required
-                        type="password" autocomplete="current-password" />
-                    <span class="material-symbols-outlined input-icon">lock</span>
-                </div>
-            </div>
-
-            <!-- Submit -->
-            <button class="btn-submit" type="submit">
-                <span>Decrypt &amp; Access</span>
-                <span class="material-symbols-outlined" style="font-size: 18px;">vpn_key</span>
-            </button>
-        </form>
-
-        <p class="footer-text">SECURE PORTAL &bull; FITROVA NEXUS SYSTEMS &copy; 2026</p>
-    </div>
+    <script>
+        // Show / hide the password
+        (function () {
+            var btn = document.getElementById('reveal');
+            var input = document.getElementById('password');
+            btn.addEventListener('click', function () {
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                btn.firstElementChild.textContent = show ? 'visibility_off' : 'visibility';
+            });
+        })();
+    </script>
 </body>
 
 </html>

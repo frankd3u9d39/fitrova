@@ -347,201 +347,205 @@ $trendsJson = json_encode($statsData['trends']);
             }
         }
     </style>
+    <style>
+        /* The dashboard sits in a light panel, but the shared feed/markup and the poll script
+           still use the dark theme's colour names. Re-map them inside the light panel only. */
+        .light-panel .text-on-surface { color: #0f172a; }
+        .light-panel .text-on-surface-variant { color: #64748b; }
+        .light-panel .text-primary { color: #15803d; }
+        .light-panel .text-on-primary-container { color: #15803d; }
+        .light-panel .border-surface-container { border-color: #e2e8f0; }
+        .light-panel .bg-surface-container\/10 { background-color: #f1f5f9; }
+        /* ...and put them back on the dark cards */
+        .light-panel .dark-card .text-on-surface { color: #ffffff; }
+        .light-panel .dark-card .text-on-surface-variant { color: #94a3b8; }
+        .light-panel .dark-card .text-primary { color: #13ec13; }
+        .light-panel .dark-card .text-error { color: #ef4444; }
+    </style>
 </head>
-<body class="bg-surface text-on-surface font-body min-h-screen antialiased selection:bg-primary/20 selection:text-on-surface">
+<body class="text-on-surface font-body min-h-screen antialiased selection:bg-primary/20 selection:text-on-surface" style="background: #08110C;">
 
     <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
-    <!-- TopNavBar Component -->
-    <?php include __DIR__ . '/includes/header.php'; ?>
+    <!-- TopNavBar Component (light variant: it sits inside the rounded panel below) -->
+    <?php $adminHeaderLight = true; include __DIR__ . '/includes/header.php'; ?>
 
-    <!-- Main Content Canvas -->
-    <main class="ml-0 md:ml-64 pt-20 md:pt-24 p-6 md:p-10 min-h-screen">
-        <!-- Header -->
-        <div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <!-- Main Content Canvas: a light rounded panel on the green backdrop -->
+    <main class="light-panel ml-0 md:ml-[17rem] md:mt-4 md:mr-4 md:mb-4 md:rounded-[2rem] bg-[#EEF4F0] text-slate-900 pt-20 px-4 md:px-8 pb-8 min-h-screen md:min-h-[calc(100vh-2rem)]">
+
+        <!-- Title row -->
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h2 class="font-display text-2xl md:text-[2rem] font-extrabold tracking-[-0.025em] text-on-surface">System Overview</h2>
-                <p class="font-body text-sm font-medium text-on-surface-variant mt-1">Live metrics and global administrative controls.</p>
+                <h2 class="font-display text-3xl font-extrabold tracking-tight text-slate-900">Dashboard</h2>
+                <p class="font-body text-sm font-medium text-slate-500 mt-1">Live metrics and global administrative controls.</p>
             </div>
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high border border-primary/20 text-[10px] font-bold uppercase tracking-widest text-on-primary-container">
-                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                System Healthy
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-white border border-slate-200 text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+                    <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                    System Healthy
+                </span>
+                <button onclick="openBroadcastModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F14] text-white text-xs font-bold hover:bg-black transition-colors active:scale-95">
+                    <span class="material-symbols-outlined text-[18px]">campaign</span>
+                    Send Broadcast
+                </button>
             </div>
         </div>
 
-        <!-- Metric Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-            <!-- Card 1 -->
-            <div class="bg-surface-bright rounded-3xl p-6 shadow-2xl relative overflow-hidden group border border-outline/10 hover:border-primary/20 transition-all duration-300">
-                <div class="absolute -right-6 -top-6 w-24 h-24 bg-surface-container rounded-full group-hover:scale-110 transition-transform duration-500 ease-out"></div>
-                <div class="relative z-10">
-                    <p class="font-label text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">Total Athletes</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 id="total-athletes" class="font-display text-[2rem] font-extrabold tracking-tight italic"><?php echo $statsData['stats']['total_users']; ?></h3>
-                        <span class="text-primary font-bold text-[11px] flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">arrow_upward</span>
-                            +<?php echo $statsData['stats']['new_users_week']; ?> this week
-                        </span>
+        <!-- KPI cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+            <!-- Total athletes (dark highlight card) -->
+            <div class="dark-card bg-[#0B1F14] text-white rounded-3xl p-5 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-primary/10"></div>
+                <div class="relative">
+                    <p class="text-[11px] font-semibold text-white/60">Total athletes</p>
+                    <h3 id="total-athletes" class="font-display text-[2rem] leading-tight font-extrabold tracking-tight mt-1"><?php echo $statsData['stats']['total_users']; ?></h3>
+                    <p class="mt-1 text-[11px] font-bold text-primary flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px]">arrow_upward</span>
+                        <span id="new-users-week">+<?php echo $statsData['stats']['new_users_week']; ?></span> this week
+                    </p>
+                    <div class="mt-4">
+                        <div class="flex justify-between text-[10px] font-semibold text-white/60 mb-1.5">
+                            <span>Active today</span>
+                            <span id="active-share-label">0%</span>
+                        </div>
+                        <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                            <div id="active-share-bar" class="h-full rounded-full bg-primary transition-all duration-700" style="width: 0%"></div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Card 2 -->
-            <div class="bg-surface-bright rounded-3xl p-6 shadow-2xl relative overflow-hidden group border border-outline/10 hover:border-primary/20 transition-all duration-300">
-                <div class="absolute -right-6 -top-6 w-24 h-24 bg-surface-container rounded-full group-hover:scale-110 transition-transform duration-500 ease-out"></div>
-                <div class="relative z-10">
-                    <p class="font-label text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">Active Today</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 id="active-today" class="font-display text-[2rem] font-extrabold tracking-tight italic"><?php echo $statsData['stats']['active_today']; ?></h3>
-                        <span class="text-primary font-bold text-sm flex items-center">
-                            <span class="flex h-2 w-2 relative mr-1">
+            <!-- Active today -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/60">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold text-slate-500">Active today</p>
+                        <h3 id="active-today" class="font-display text-[2rem] leading-tight font-extrabold tracking-tight mt-1 text-slate-900"><?php echo $statsData['stats']['active_today']; ?></h3>
+                        <p class="mt-1 text-[11px] font-bold text-emerald-700 flex items-center">
+                            <span class="flex h-2 w-2 relative mr-1.5">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                             </span>
                             LIVE
-                        </span>
+                        </p>
+                    </div>
+                    <div id="mini-completed" class="flex items-end gap-1 h-12" title="Completed workouts, last 7 days"></div>
+                </div>
+                <p class="mt-3 text-[10px] font-semibold text-slate-400">Bars: completed workouts, last 7 days</p>
+            </div>
+
+            <!-- AI sessions today -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/60">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold text-slate-500">AI sessions today</p>
+                        <h3 id="ai-sessions" class="font-display text-[2rem] leading-tight font-extrabold tracking-tight mt-1 text-slate-900"><?php echo $statsData['stats']['ai_generations']; ?></h3>
+                        <p class="mt-1 text-[11px] font-bold text-emerald-700">AI workout plans</p>
+                    </div>
+                    <div id="mini-ai" class="flex items-end gap-1 h-12" title="AI plans, last 7 days"></div>
+                </div>
+                <p class="mt-3 text-[10px] font-semibold text-slate-400">Bars: AI plans, last 7 days</p>
+            </div>
+
+            <!-- Diet alerts -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-red-200/70">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold text-red-600">Diet alerts</p>
+                        <h3 id="diet-alerts" class="font-display text-[2rem] leading-tight font-extrabold tracking-tight mt-1 text-red-600"><?php echo $statsData['stats']['surplus_alerts']; ?></h3>
+                        <p class="mt-1 text-[11px] font-bold text-red-600 uppercase tracking-widest">Critical</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-red-50 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-red-500">warning</span>
                     </div>
                 </div>
+                <p class="mt-3 text-[10px] font-semibold text-slate-400">Athletes over their calorie goal by 500+ today</p>
             </div>
-            <!-- Card 3 -->
-            <div class="bg-slate-950 rounded-3xl p-6 shadow-2xl relative overflow-hidden border border-slate-800">
-                <div class="absolute inset-0 bg-gradient-to-br from-slate-950 to-tertiary-fixed opacity-80"></div>
-                <div class="relative z-10">
-                    <p class="font-label text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 opacity-80">AI Sessions Today</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 id="ai-sessions" class="font-display text-[2rem] font-extrabold tracking-tight italic text-primary neon-glow"><?php echo $statsData['stats']['ai_generations']; ?></h3>
+        </div>
+
+        <!-- Chart + Buffy -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+            <div class="xl:col-span-2 bg-white rounded-3xl p-5 md:p-6 shadow-sm border border-slate-200/60 flex flex-col h-[380px]">
+                <div class="flex flex-wrap justify-between items-start gap-3 mb-3">
+                    <div>
+                        <h3 class="font-headline text-base font-extrabold text-slate-900">Activity this week</h3>
+                        <div class="flex items-center gap-4 mt-1.5 text-[11px] font-semibold text-slate-500">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#BDE7C4"></span>AI plans</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#22C55E"></span>Completed workouts</span>
+                        </div>
                     </div>
-                    <div class="mt-4 h-1.5 w-full bg-surface/20 rounded-full overflow-hidden">
-                        <?php 
-                            $goal = 100;
-                            $pct = min(100, round(($statsData['stats']['ai_generations'] / $goal) * 100));
-                        ?>
-                        <div class="h-full bg-primary rounded-full shadow-[0_0_8px_rgba(19,236,19,0.8)]" style="width: <?php echo $pct; ?>%"></div>
-                    </div>
+                    <span class="px-3 py-1.5 rounded-lg bg-[#0B1F14] text-white text-[11px] font-bold">Last 7 days</span>
+                </div>
+                <div class="flex-1 relative w-full min-h-0">
+                    <canvas id="utilizationChart"></canvas>
                 </div>
             </div>
-            <!-- Card 4 -->
-            <div class="bg-surface-bright rounded-3xl p-6 shadow-2xl relative overflow-hidden group border border-error/20 hover:border-error/40 transition-all duration-300">
-                <div class="absolute -right-6 -top-6 w-24 h-24 bg-error-container/40 rounded-full group-hover:scale-110 transition-transform duration-500 ease-out"></div>
-                <div class="relative z-10">
-                    <p class="font-label text-[10px] font-bold uppercase tracking-widest text-error mb-2">Diet Alerts</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 id="diet-alerts" class="font-display text-[2rem] font-extrabold tracking-tight italic text-error"><?php echo $statsData['stats']['surplus_alerts']; ?></h3>
-                        <span class="text-error font-bold text-xs uppercase tracking-widest ml-2">CRITICAL</span>
+
+            <!-- Buffy card -->
+            <div class="rounded-3xl p-5 md:p-6 bg-[#DCEEDF] border border-emerald-200/70 relative overflow-hidden flex flex-col">
+                <div class="absolute -right-1 -top-1 pointer-events-none select-none" role="img" aria-label="Buffy"><?php echo buffy_mascot(116); ?></div>
+                <p class="text-[11px] font-semibold text-emerald-900/70">This week</p>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span id="week-workouts" class="font-display text-5xl leading-none font-extrabold tracking-tight text-slate-900">0</span>
+                    <span class="text-xs font-bold text-emerald-900/60 uppercase tracking-wide">workouts</span>
+                </div>
+                <p class="mt-1 text-[11px] font-bold text-emerald-800">completed by your athletes</p>
+
+                <div id="buffy-bubble" class="relative mt-5 mr-2 rounded-2xl rounded-tl-md bg-white/80 border border-white px-4 py-3 text-[13px] font-semibold leading-snug text-slate-800 shadow-sm">
+                    Hi, I'm Buffy! Let me look at today's numbers...
+                </div>
+
+                <div class="mt-auto pt-5 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-white/70 flex items-center justify-center text-emerald-700">
+                            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-bold text-slate-900">AI plans</p>
+                            <p class="text-[11px] font-semibold text-emerald-900/60">made this week</p>
+                        </div>
+                        <span id="week-ai" class="text-lg font-extrabold text-slate-900">0</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-white/70 flex items-center justify-center text-emerald-700">
+                            <span class="material-symbols-outlined text-[18px]">person_add</span>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-bold text-slate-900">New athletes</p>
+                            <p class="text-[11px] font-semibold text-emerald-900/60">joined this week</p>
+                        </div>
+                        <span id="week-new" class="text-lg font-extrabold text-slate-900"><?php echo (int)$statsData['stats']['new_users_week']; ?></span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Bento Grid Layout for Main Content -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Main Chart Area (Spans 2 columns) -->
-            <div class="lg:col-span-2 bg-surface-bright rounded-[2rem] p-8 shadow-2xl flex flex-col h-[400px] border border-outline/10">
-                <div class="flex justify-between items-start mb-6">
-                    <div>
-                        <h3 class="font-headline text-lg font-bold text-on-surface">System Activity &amp; AI Plans</h3>
-                        <p class="font-label text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mt-1">7 Day Trend Analysis</p>
-                    </div>
-                    <select class="bg-surface-container border border-outline rounded-lg text-xs font-bold px-3 py-2 outline-none text-on-surface">
-                        <option>Last 7 Days</option>
-                        <option>Last 30 Days</option>
-                    </select>
+        <!-- Live activity + Command center -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <!-- Activity Feed -->
+            <div class="xl:col-span-2 bg-white rounded-3xl p-5 md:p-6 shadow-sm border border-slate-200/60">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-headline text-base font-extrabold text-slate-900">Live activity</h3>
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+                        <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                        Updates every 10s
+                    </span>
                 </div>
-                <!-- Dynamic Chart.js Graph -->
-                <div class="flex-1 relative w-full mt-4 bg-surface-container/30 rounded-2xl overflow-hidden border border-surface-container-high p-2">
-                    <canvas id="utilizationChart"></canvas>
-                </div>
-            </div>
-
-            <!-- Right Column Stack -->
-            <div class="flex flex-col gap-6">
-                <!-- Command Center -->
-                <div class="bg-surface-bright rounded-[2rem] p-6 shadow-2xl flex-1 border border-outline/10">
-                    <h3 class="font-headline text-lg font-bold text-on-surface mb-4">Command Center</h3>
-                    <div class="space-y-3">
-                        <!-- ══ PAYMENT GATEWAY KILL-SWITCH ══ -->
-                        <div id="payment-toggle-card" class="w-full p-4 rounded-2xl border-2 transition-all duration-500 <?php echo $paymentsEnabled ? 'bg-primary/5 border-primary/30' : 'bg-error-container/30 border-error/40'; ?>">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-3">
-                                    <div id="payment-toggle-icon-wrap" class="w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-300 <?php echo $paymentsEnabled ? 'bg-primary/20 text-primary' : 'bg-error/20 text-error'; ?>">
-                                        <span class="material-symbols-outlined text-[18px]"><?php echo $paymentsEnabled ? 'payments' : 'money_off'; ?></span>
-                                    </div>
-                                    <div>
-                                        <p class="font-body text-sm font-bold text-on-surface">Payment Gateway</p>
-                                        <p id="payment-toggle-status-label" class="font-label text-[10px] font-bold uppercase tracking-widest <?php echo $paymentsEnabled ? 'text-primary' : 'text-error'; ?>">
-                                            <?php echo $paymentsEnabled ? '● Active' : '● Paused'; ?>
-                                        </p>
-                                    </div>
-                                </div>
-                                <!-- Toggle Switch -->
-                                <button
-                                    id="payment-toggle-btn"
-                                    onclick="togglePaymentGateway()"
-                                    aria-label="Toggle payment gateway"
-                                    class="relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary <?php echo $paymentsEnabled ? 'bg-primary' : 'bg-slate-800'; ?>"
-                                >
-                                    <span id="payment-toggle-knob" class="inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 <?php echo $paymentsEnabled ? 'translate-x-6' : 'translate-x-1'; ?>"></span>
-                                </button>
-                            </div>
-                            <p id="payment-toggle-desc" class="mt-3 text-[11px] text-on-surface-variant font-medium leading-relaxed">
-                                <?php echo $paymentsEnabled
-                                    ? 'All Paystack flows are live. Users can subscribe and upgrade.'
-                                    : 'All payment flows are frozen. No charges or verifications will process.'; ?>
-                            </p>
-                        </div>
-
-                        <button onclick="openBroadcastModal()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-surface-container hover:bg-primary-container transition-colors group">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-surface-bright flex items-center justify-center text-on-surface shadow-sm group-hover:text-primary transition-colors">
-                                    <span class="material-symbols-outlined text-[18px]">campaign</span>
-                                </div>
-                                <span class="font-body text-sm font-bold text-on-surface">Broadcast Message</span>
-                            </div>
-                            <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">chevron_right</span>
-                        </button>
-                        <a href="exercise_manager.php" class="w-full flex items-center justify-between p-4 rounded-2xl bg-surface-container hover:bg-primary-container transition-colors group">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-surface-bright flex items-center justify-center text-on-surface shadow-sm group-hover:text-primary transition-colors">
-                                    <span class="material-symbols-outlined text-[18px]">playlist_play</span>
-                                </div>
-                                <span class="font-body text-sm font-bold text-on-surface">Review Content Queue</span>
-                            </div>
-                            <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">chevron_right</span>
-                        </a>
-                        <button onclick="exportFinancials()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-surface-container hover:bg-primary-container transition-colors group">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-surface-bright flex items-center justify-center text-on-surface shadow-sm group-hover:text-primary transition-colors">
-                                    <span class="material-symbols-outlined text-[18px]">request_quote</span>
-                                </div>
-                                <span class="font-body text-sm font-bold text-on-surface">Export Financials</span>
-                            </div>
-                            <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">chevron_right</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Activity Feed (Full Width Bottom) -->
-            <div class="lg:col-span-3 bg-surface-bright rounded-[2rem] p-8 shadow-2xl border border-outline/10">
-                <div class="flex justify-between items-end mb-6">
-                    <h3 class="font-headline text-lg font-bold text-on-surface">Live Intelligence Feed</h3>
-                    <a class="text-xs font-bold text-primary hover:underline" href="#">View All Logs</a>
-                </div>
-                <div id="pulse-feed-container" class="space-y-0">
-                    <?php foreach ($statsData['recent_activity'] as $activity): 
+                <div id="pulse-feed-container" class="space-y-0 max-h-[460px] overflow-y-auto pr-1">
+                    <?php foreach ($statsData['recent_activity'] as $activity):
                         $sig = htmlspecialchars($activity['first_name'] . '-' . $activity['workout_name'] . '-' . $activity['completed_date'] . '-' . $activity['type']);
-                        
+
                         $type = $activity['type'];
                         $userName = htmlspecialchars($activity['first_name'] . ' ' . $activity['last_name']);
                         $timeAgo = get_time_ago($activity['completed_date']);
-                        
+
                         // Default fallback mapping
                         $icon = 'info';
                         $iconColor = 'bg-blue-500/10 text-blue-500';
                         $badgeColor = 'bg-blue-500/10 text-blue-500';
                         $message = '';
                         $ping = false;
-                        
+
                         switch ($type) {
                             case 'workout':
                                 $icon = 'rocket_launch';
@@ -607,6 +611,74 @@ $trendsJson = json_encode($statsData['trends']);
                         </div>
                     </div>
                     <?php endforeach; ?>
+                    <?php if (empty($statsData['recent_activity'])): ?>
+                        <p class="py-10 text-center text-sm font-semibold text-slate-400">No activity yet. Buffy will tell you when something happens.</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Command Center (dark accent card) -->
+            <div class="dark-card bg-[#0B1F14] text-white rounded-3xl p-5 md:p-6 shadow-xl">
+                <h3 class="font-headline text-base font-extrabold text-white mb-4">Command Center</h3>
+                <div class="space-y-3">
+                    <!-- ══ PAYMENT GATEWAY KILL-SWITCH ══ -->
+                    <div id="payment-toggle-card" class="w-full p-4 rounded-2xl border-2 transition-all duration-500 <?php echo $paymentsEnabled ? 'bg-primary/5 border-primary/30' : 'bg-error-container/30 border-error/40'; ?>">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div id="payment-toggle-icon-wrap" class="w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-300 <?php echo $paymentsEnabled ? 'bg-primary/20 text-primary' : 'bg-error/20 text-error'; ?>">
+                                    <span class="material-symbols-outlined text-[18px]"><?php echo $paymentsEnabled ? 'payments' : 'money_off'; ?></span>
+                                </div>
+                                <div>
+                                    <p class="font-body text-sm font-bold text-on-surface">Payment Gateway</p>
+                                    <p id="payment-toggle-status-label" class="font-label text-[10px] font-bold uppercase tracking-widest <?php echo $paymentsEnabled ? 'text-primary' : 'text-error'; ?>">
+                                        <?php echo $paymentsEnabled ? 'Active' : 'Paused'; ?>
+                                    </p>
+                                </div>
+                            </div>
+                            <!-- Toggle Switch -->
+                            <button
+                                id="payment-toggle-btn"
+                                onclick="togglePaymentGateway()"
+                                aria-label="Toggle payment gateway"
+                                class="relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary <?php echo $paymentsEnabled ? 'bg-primary' : 'bg-slate-800'; ?>"
+                            >
+                                <span id="payment-toggle-knob" class="inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 <?php echo $paymentsEnabled ? 'translate-x-6' : 'translate-x-1'; ?>"></span>
+                            </button>
+                        </div>
+                        <p id="payment-toggle-desc" class="mt-3 text-[11px] text-on-surface-variant font-medium leading-relaxed">
+                            <?php echo $paymentsEnabled
+                                ? 'All Paystack flows are live. Users can subscribe and upgrade.'
+                                : 'All payment flows are frozen. No charges or verifications will process.'; ?>
+                        </p>
+                    </div>
+
+                    <button onclick="openBroadcastModal()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors group">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white shadow-sm group-hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">campaign</span>
+                            </div>
+                            <span class="font-body text-sm font-bold text-white">Broadcast Message</span>
+                        </div>
+                        <span class="material-symbols-outlined text-slate-400 group-hover:text-primary transition-colors">chevron_right</span>
+                    </button>
+                    <a href="exercise_manager.php" class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors group">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white shadow-sm group-hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">playlist_play</span>
+                            </div>
+                            <span class="font-body text-sm font-bold text-white">Review Content Queue</span>
+                        </div>
+                        <span class="material-symbols-outlined text-slate-400 group-hover:text-primary transition-colors">chevron_right</span>
+                    </a>
+                    <button onclick="exportFinancials()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors group">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white shadow-sm group-hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">request_quote</span>
+                            </div>
+                            <span class="font-body text-sm font-bold text-white">Export Financials</span>
+                        </div>
+                        <span class="material-symbols-outlined text-slate-400 group-hover:text-primary transition-colors">chevron_right</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -615,83 +687,113 @@ $trendsJson = json_encode($statsData['trends']);
     <script>
         // Parse trends data from PHP for dynamic charting
         const trendsData = <?php echo $trendsJson; ?>;
+        const initialStats = <?php echo json_encode($statsData['stats']); ?>;
         const ctx = document.getElementById('utilizationChart').getContext('2d');
-        
-        // Define premium linear gradients for the datasets matching Stitch lime and purple
-        const gradientPlans = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientPlans.addColorStop(0, 'rgba(19, 236, 19, 0.3)');
-        gradientPlans.addColorStop(1, 'rgba(19, 236, 19, 0.0)');
 
-        const gradientWorkouts = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientWorkouts.addColorStop(0, 'rgba(168, 85, 247, 0.3)');
-        gradientWorkouts.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
+        // Bars: light green = AI plans, green = completed workouts, and today's pair is highlighted dark/neon
+        const AI_BAR = '#BDE7C4', AI_TODAY = '#0B1F14';
+        const DONE_BAR = '#22C55E', DONE_TODAY = '#13ec13';
+        function barColors(len, base, today) {
+            return Array.from({ length: len }, (_, i) => (i === len - 1 ? today : base));
+        }
 
         const utilizationChart = new Chart(ctx, {
-            type: 'line',
+            type: 'bar',
             data: {
                 labels: trendsData.labels,
                 datasets: [
                     {
                         label: 'AI Workout Plans',
                         data: trendsData.ai_plans,
-                        borderColor: '#13ec13',
-                        backgroundColor: gradientPlans,
-                        borderWidth: 4,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: '#13ec13',
-                        pointBorderColor: '#0d1321',
-                        pointBorderWidth: 2,
-                        pointRadius: 5,
-                        pointHoverRadius: 7,
+                        backgroundColor: barColors(trendsData.labels.length, AI_BAR, AI_TODAY),
+                        borderRadius: 8,
+                        borderSkipped: false,
                     },
                     {
                         label: 'Completed Workouts',
                         data: trendsData.completed_workouts,
-                        borderColor: '#a855f7',
-                        backgroundColor: gradientWorkouts,
-                        borderWidth: 4,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: '#a855f7',
-                        pointBorderColor: '#0d1321',
-                        pointBorderWidth: 2,
-                        pointRadius: 5,
-                        pointHoverRadius: 7,
+                        backgroundColor: barColors(trendsData.labels.length, DONE_BAR, DONE_TODAY),
+                        borderRadius: 8,
+                        borderSkipped: false,
                     }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                categoryPercentage: 0.72,
+                barPercentage: 0.9,
+                interaction: { mode: 'index', intersect: false },
                 plugins: {
-                    legend: { 
-                        display: true,
-                        labels: {
-                            color: '#94a3b8',
-                            font: {
-                                family: 'Manrope',
-                                size: 12,
-                                weight: '600'
-                            },
-                            usePointStyle: true,
-                            padding: 20
-                        }
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0B1F14',
+                        titleColor: '#ffffff',
+                        bodyColor: '#d1fae5',
+                        cornerRadius: 10,
+                        padding: 10,
+                        titleFont: { family: 'Manrope', weight: '800' },
+                        bodyFont: { family: 'Manrope', weight: '600' }
                     }
                 },
                 scales: {
                     y: {
                         beginAtZero: true,
-                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                        ticks: { color: '#94a3b8' }
+                        grid: { color: '#E2E8F0', borderDash: [4, 4] },
+                        border: { display: false },
+                        ticks: { color: '#64748b', precision: 0, font: { family: 'Manrope', weight: '600' } }
                     },
                     x: {
                         grid: { display: false },
-                        ticks: { color: '#94a3b8' }
+                        border: { display: false },
+                        ticks: { color: '#64748b', font: { family: 'Manrope', weight: '600' } }
                     }
                 }
             }
         });
+
+        // ── Dashboard extras: mini bars, Buffy's message and the weekly totals ──
+        const sumOf = (arr) => (arr || []).reduce((a, b) => a + (Number(b) || 0), 0);
+
+        function renderMiniBars(id, values, color, todayColor) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const max = Math.max(1, ...values.map(Number));
+            el.innerHTML = values.map((v, i) => {
+                const h = Math.max(12, Math.round((Number(v) / max) * 100));
+                const c = i === values.length - 1 ? todayColor : color;
+                return `<span title="${v}" style="display:block;width:7px;height:${h}%;border-radius:4px;background:${c}"></span>`;
+            }).join('');
+        }
+
+        function buffyMessage(stats, weekDone) {
+            const n = Number(stats.surplus_alerts) || 0;
+            if (n > 0) return `${n} athlete${n === 1 ? ' is' : 's are'} over their calorie goal today. Worth a look!`;
+            if ((Number(stats.ai_generations) || 0) > 0) return `${stats.ai_generations} AI plan${Number(stats.ai_generations) === 1 ? '' : 's'} made today. Things are moving!`;
+            if ((Number(stats.active_today) || 0) > 0) return `${stats.active_today} athlete${Number(stats.active_today) === 1 ? ' is' : 's are'} active today. Nice!`;
+            if (weekDone > 0) return `${weekDone} workout${weekDone === 1 ? '' : 's'} completed this week. Quiet today so far.`;
+            return "It's quiet so far. I'll let you know when something happens!";
+        }
+
+        function renderExtras(stats, trends) {
+            const weekDone = sumOf(trends.completed_workouts);
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            set('week-workouts', weekDone);
+            set('week-ai', sumOf(trends.ai_plans));
+            set('week-new', stats.new_users_week);
+            set('new-users-week', '+' + stats.new_users_week);
+            set('buffy-bubble', buffyMessage(stats, weekDone));
+
+            const total = Number(stats.total_users) || 0;
+            const share = total > 0 ? Math.min(100, Math.round((Number(stats.active_today) / total) * 100)) : 0;
+            set('active-share-label', share + '%');
+            const bar = document.getElementById('active-share-bar');
+            if (bar) bar.style.width = share + '%';
+
+            renderMiniBars('mini-completed', trends.completed_workouts, '#BDE7C4', '#16A34A');
+            renderMiniBars('mini-ai', trends.ai_plans, '#BDE7C4', '#0B1F14');
+        }
+        renderExtras(initialStats, trendsData);
 
         // Dynamic Polling every 10 seconds
         async function fetchDashboardStats() {
@@ -716,11 +818,17 @@ $trendsJson = json_encode($statsData['trends']);
 
             // Update chart data
             if (utilizationChart) {
+                const len = data.trends.labels.length;
                 utilizationChart.data.labels = data.trends.labels;
                 utilizationChart.data.datasets[0].data = data.trends.ai_plans;
+                utilizationChart.data.datasets[0].backgroundColor = barColors(len, AI_BAR, AI_TODAY);
                 utilizationChart.data.datasets[1].data = data.trends.completed_workouts;
+                utilizationChart.data.datasets[1].backgroundColor = barColors(len, DONE_BAR, DONE_TODAY);
                 utilizationChart.update('none'); // Update without full transition animations for seamless rendering
             }
+
+            // Mini bars, weekly totals and Buffy's message
+            renderExtras(data.stats, data.trends);
 
             // Update Pulse Feed
             updatePulseFeed(data.recent_activity);
@@ -941,7 +1049,7 @@ $trendsJson = json_encode($statsData['trends']);
                     btn.classList.replace('bg-slate-800', 'bg-primary');
                     knob.classList.replace('translate-x-1', 'translate-x-6');
                     card.className  = card.className.replace('bg-error-container/30 border-error/40', 'bg-primary/5 border-primary/30');
-                    label.textContent = '● Active';
+                    label.textContent = 'Active';
                     label.className   = label.className.replace('text-error', 'text-primary');
                     iconWrap.className = iconWrap.className.replace('bg-error/20 text-error', 'bg-primary/20 text-primary');
                     icon.textContent  = 'payments';
@@ -950,7 +1058,7 @@ $trendsJson = json_encode($statsData['trends']);
                     btn.classList.replace('bg-primary', 'bg-slate-800');
                     knob.classList.replace('translate-x-6', 'translate-x-1');
                     card.className  = card.className.replace('bg-primary/5 border-primary/30', 'bg-error-container/30 border-error/40');
-                    label.textContent = '● Paused';
+                    label.textContent = 'Paused';
                     label.className   = label.className.replace('text-primary', 'text-error');
                     iconWrap.className = iconWrap.className.replace('bg-primary/20 text-primary', 'bg-error/20 text-error');
                     icon.textContent  = 'money_off';
@@ -959,12 +1067,13 @@ $trendsJson = json_encode($statsData['trends']);
 
                 // Flash confirmation toast
                 showToast(
-                    _paymentsEnabled ? '✅ Payments enabled globally' : '🔴 Payments paused globally',
-                    _paymentsEnabled ? '#13ec13' : '#ef4444'
+                    _paymentsEnabled ? 'Payments enabled globally' : 'Payments paused globally',
+                    _paymentsEnabled ? '#13ec13' : '#ef4444',
+                    _paymentsEnabled ? 'check_circle' : 'pause_circle'
                 );
 
             } catch (err) {
-                showToast('⚠️ Toggle failed: ' + err.message, '#f59e0b');
+                showToast('Toggle failed: ' + err.message, '#f59e0b', 'warning');
                 console.error('Payment toggle error:', err);
             } finally {
                 btn.classList.remove('opacity-60', 'cursor-not-allowed');
@@ -973,7 +1082,7 @@ $trendsJson = json_encode($statsData['trends']);
             }
         }
 
-        function showToast(message, color) {
+        function showToast(message, color, icon) {
             const existing = document.getElementById('fitrova-toast');
             if (existing) existing.remove();
 
@@ -989,7 +1098,12 @@ $trendsJson = json_encode($statsData['trends']);
                 'transform:translateY(80px)', 'opacity:0',
                 'transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1)'
             ].join(';');
-            toast.textContent = message;
+            const ic = document.createElement('span');
+            ic.className = 'material-symbols-outlined';
+            ic.style.cssText = 'font-size:20px;vertical-align:middle;margin-right:8px;color:' + color;
+            ic.textContent = icon || 'info';
+            toast.appendChild(ic);
+            toast.appendChild(document.createTextNode(message));
             document.body.appendChild(toast);
 
             requestAnimationFrame(() => {
