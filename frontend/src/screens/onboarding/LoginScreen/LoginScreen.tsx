@@ -180,7 +180,7 @@ export const LoginScreen = () => {
           {/* Footer */}
           <View style={styles.footerContainer}>
             <Text style={styles.footerText}>Don't have an account? </Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('SignUp')}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.popTo('SignUp')}>
               <Text style={styles.footerLink}>Sign up</Text>
             </TouchableOpacity>
           </View>

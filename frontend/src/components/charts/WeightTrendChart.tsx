@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { theme } from '../../theme';
@@ -39,6 +39,7 @@ export const WeightTrendChart: React.FC<Props> = ({ points, target, height = 130
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
+  const areaId = `wtArea${useId().replace(/[^a-zA-Z0-9]/g, '')}`; // per-instance: SVG ids are global on web
   const model = useMemo(() => {
     const present = points.map((p, i) => ({ ...p, i })).filter((p) => p.weight !== null) as (WeightPoint & { i: number; weight: number })[];
     if (width === 0) return null;
@@ -71,7 +72,7 @@ export const WeightTrendChart: React.FC<Props> = ({ points, target, height = 130
         {model && (
           <Svg width={width} height={height}>
             <Defs>
-              <LinearGradient id="wtArea" x1="0" y1="0" x2="0" y2="1">
+              <LinearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={theme.colors.primary} stopOpacity={0.32} />
                 <Stop offset="1" stopColor={theme.colors.primary} stopOpacity={0} />
               </LinearGradient>
@@ -86,7 +87,7 @@ export const WeightTrendChart: React.FC<Props> = ({ points, target, height = 130
               <Line x1={PAD_X} x2={width - PAD_X} y1={model.targetY} y2={model.targetY} stroke={theme.colors.primary} strokeWidth={1.5} strokeDasharray="5 5" strokeOpacity={0.7} />
             )}
 
-            {model.area ? <Path d={model.area} fill="url(#wtArea)" /> : null}
+            {model.area ? <Path d={model.area} fill={`url(#${areaId})`} /> : null}
             {model.pts.length >= 2 && (
               <Path d={model.line} stroke={theme.colors.primary} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             )}

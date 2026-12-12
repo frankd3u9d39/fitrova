@@ -256,7 +256,7 @@ export const SignUpScreen = () => {
           {/* Footer */}
           <View style={styles.footerContainer}>
             <Text style={styles.footerText}>Already have an account? </Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Login')}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.popTo('Login')}>
               <Text style={styles.footerLink}>Log in</Text>
             </TouchableOpacity>
           </View>
