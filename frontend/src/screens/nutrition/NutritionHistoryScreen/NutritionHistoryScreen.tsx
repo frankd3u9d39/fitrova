@@ -17,6 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../../theme';
 import { nutritionService, Meal } from '../../../services/api/nutritionService';
 import { RootStackParamList } from '../../../navigation/types';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 const { width } = Dimensions.get('window');
 
@@ -102,7 +103,7 @@ export const NutritionHistoryScreen = () => {
   const getMealColor = (type: string) => {
     switch (type.toLowerCase()) {
       case 'breakfast': return '#F59E0B';
-      case 'lunch': return '#10B981';
+      case 'lunch': return '#17CC17';
       case 'dinner': return '#6366F1';
       case 'snack': return '#EC4899';
       default: return '#9CA3AF';
@@ -112,7 +113,7 @@ export const NutritionHistoryScreen = () => {
   if (loading) {
     return (
       <SafeAreaView style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color="#10B981" />
+        <AnimatedMascot size={72} mood="thinking" label="Loading" />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading history...</Text>
       </SafeAreaView>
     );
@@ -122,7 +123,7 @@ export const NutritionHistoryScreen = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={[styles.header, { backgroundColor: colors.cardBg, borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Nutrition History</Text>
@@ -140,7 +141,7 @@ export const NutritionHistoryScreen = () => {
           placeholderTextColor="#9CA3AF"
         />
         {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
+          <TouchableOpacity accessibilityLabel="Clear" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setSearchQuery('')}>
             <Ionicons name="close-circle" size={20} color="#9CA3AF" />
           </TouchableOpacity>
         )}
@@ -158,7 +159,7 @@ export const NutritionHistoryScreen = () => {
           </View>
         ) : (
           filteredMeals.map((meal) => (
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               key={meal.id} 
               style={[styles.mealCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}
               onPress={() => setSelectedMeal(meal)}
@@ -216,7 +217,7 @@ export const NutritionHistoryScreen = () => {
                     <Ionicons name={getMealIcon(selectedMeal.meal_type) as any} size={24} color="#fff" />
                   </View>
                   <Text style={styles.modalSubtitle}>{selectedMeal.meal_type.toUpperCase()}</Text>
-                  <TouchableOpacity onPress={() => setSelectedMeal(null)} style={[styles.closeButton, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
+                  <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setSelectedMeal(null)} style={[styles.closeButton, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
                     <Ionicons name="close" size={24} color={colors.textSecondary} />
                   </TouchableOpacity>
                 </View>
@@ -231,9 +232,9 @@ export const NutritionHistoryScreen = () => {
                     <Text style={[styles.modalMealName, { color: colors.text }]}>{selectedMeal.meal_name}</Text>
                     <Text style={[styles.modalMealTime, { color: colors.textSecondary }]}>Logged at {selectedMeal.meal_time}</Text>
 
-                    <View style={[styles.caloriesBadge, darkTheme && { backgroundColor: '#064E3B', borderColor: '#065F46' }]}>
-                      <Text style={[styles.caloriesValue, darkTheme && { color: '#34D399' }]}>{selectedMeal.calories}</Text>
-                      <Text style={[styles.caloriesLabel, darkTheme && { color: '#A7F3D0' }]}>Total Calories (kcal)</Text>
+                    <View style={[styles.caloriesBadge, darkTheme && { backgroundColor: '#064E3B', borderColor: '#0B5F0B' }]}>
+                      <Text style={[styles.caloriesValue, darkTheme && { color: '#3DE83D' }]}>{selectedMeal.calories}</Text>
+                      <Text style={[styles.caloriesLabel, darkTheme && { color: '#A8F5A8' }]}>Total Calories (kcal)</Text>
                     </View>
 
                     {/* Meal Items Section */}
@@ -243,7 +244,7 @@ export const NutritionHistoryScreen = () => {
                         {selectedMeal.items.map((item, idx) => (
                           <View key={idx} style={[styles.itemRow, { borderBottomColor: colors.border }]}>
                             <View style={styles.itemRowLeft}>
-                              <Ionicons name="ellipse" size={6} color="#10B981" style={styles.bulletIcon} />
+                              <Ionicons name="ellipse" size={6} color="#17CC17" style={styles.bulletIcon} />
                               <View style={{ flex: 1, paddingLeft: 4 }}>
                                 <Text style={[styles.itemName, { color: colors.text }]}>{item.name}</Text>
                                 {item.amount && <Text style={[styles.itemAmount, { color: colors.textSecondary }]}>{item.amount}</Text>}
@@ -294,7 +295,7 @@ export const NutritionHistoryScreen = () => {
                 </ScrollView>
 
                 {/* Primary Action Button */}
-                <TouchableOpacity onPress={() => setSelectedMeal(null)} style={styles.modalActionButton}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedMeal(null)} style={styles.modalActionButton}>
                   <Text style={styles.modalActionButtonText}>Back to History</Text>
                 </TouchableOpacity>
               </>
@@ -526,24 +527,24 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   caloriesBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EBFDEB',
     borderRadius: 20,
     paddingVertical: 16,
     paddingHorizontal: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#A8F5A8',
     marginBottom: 24,
   },
   caloriesValue: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   caloriesLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#0B8A0B',
     marginTop: 4,
     textTransform: 'uppercase',
   },
@@ -584,7 +585,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   modalActionButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
@@ -593,7 +594,7 @@ const styles = StyleSheet.create({
   modalActionButtonText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#14141E',
   },
   modalScrollBody: {
     flexGrow: 0,

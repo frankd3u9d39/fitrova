@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, ViewStyle } from 'react-native';
+import { View, StyleSheet, Animated, ViewStyle, AccessibilityInfo } from 'react-native';
 import { theme } from '../../theme';
 
 interface SkeletonProps {
@@ -18,26 +18,38 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   const animatedValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(animatedValue, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animatedValue, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
+    let loop: Animated.CompositeAnimation | null = null;
+    let cancelled = false;
+
+    // Respect the OS "reduce motion" setting: show a static placeholder instead of pulsing.
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduceMotion) => {
+        if (cancelled) return;
+        if (reduceMotion) {
+          animatedValue.setValue(0.5);
+          return;
+        }
+        loop = Animated.loop(
+          Animated.sequence([
+            Animated.timing(animatedValue, { toValue: 1, duration: 1000, useNativeDriver: true }),
+            Animated.timing(animatedValue, { toValue: 0, duration: 1000, useNativeDriver: true }),
+          ])
+        );
+        loop.start();
+      });
+
+    return () => {
+      cancelled = true;
+      loop?.stop();
+    };
   }, []);
 
   const opacity = animatedValue.interpolate({
     inputRange: [0, 1],
     outputRange: [0.3, 0.7],
   });
+  // (value 0.5 above maps to a mid opacity for the static reduce-motion state)
 
   return (
     <Animated.View

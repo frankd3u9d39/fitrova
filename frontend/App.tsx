@@ -13,6 +13,8 @@ import { customAlertRef } from './src/components/common/CustomAlert';
 import { config, validateEnvironment } from './src/config';
 import { localNotificationService } from './src/services/notifications/localNotificationService';
 import { ThemeProvider } from './src/theme/ThemeProvider';
+import { OfflineBanner } from './src/components/common/OfflineBanner';
+import { networkStatus } from './src/services/network/networkStatus';
 
 LogBox.ignoreLogs([
   'SafeAreaView has been deprecated',
@@ -59,6 +61,7 @@ global.fetch = async (...args: Parameters<typeof fetch>) => {
       const response = await originalFetch(...fetchArgs);
       clearTimeout(timer);
       const endTime = Date.now();
+      networkStatus.set(true); // any HTTP response proves we're online
 
       if (config.loggingEnabled) {
         console.log(`✅ [FETCH SUCCESS]: ${url} (${response.status}) - ${endTime - startTime}ms`);
@@ -88,6 +91,9 @@ global.fetch = async (...args: Parameters<typeof fetch>) => {
       await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
     }
   } while (attempt <= maxRetries);
+
+  // A real network failure (not a slow-request timeout) means we're offline
+  if ((lastError as any)?.name !== 'AbortError') networkStatus.set(false);
 
   if (config.loggingEnabled) {
     console.error(`❌ [FETCH FINAL ERROR]:`);
@@ -160,6 +166,7 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AppNavigator />
+        <OfflineBanner />
         <CustomAlertModal ref={customAlertRef} />
       </ThemeProvider>
     </SafeAreaProvider>

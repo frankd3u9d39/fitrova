@@ -16,11 +16,15 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navig
 import { AchievementCard } from '../../../components/cards';
 import { getAchievements, Achievement, Category } from '../../../services/api/achievementService';
 import { MainTabParamList } from '../../../navigation/types';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 type AchievementsRouteProp = RouteProp<MainTabParamList, 'Profile'>;
 
 export const AchievementsScreen = () => {
   const navigation = useNavigation();
+  const { colors: ios } = useTheme();
   const route = useRoute<AchievementsRouteProp>();
   const [selectedCategory, setSelectedCategory] = useState<Category>('Training');
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -32,12 +36,12 @@ export const AchievementsScreen = () => {
   const [darkTheme, setDarkTheme] = useState(false);
 
   const colors = {
-    background:  darkTheme ? '#0F172A' : '#F9FAFB',
+    background:  darkTheme ? '#0F172A' : ios.groupedBackground,
     cardBg:      darkTheme ? '#1E293B' : '#FFFFFF',
     text:        darkTheme ? '#F8FAFC' : '#1F2937',
     textSecondary: darkTheme ? '#94A3B8' : '#6B7280',
     tabBg:       darkTheme ? '#1E293B' : '#FFFFFF',
-    tabActiveBg: darkTheme ? '#10B981' : '#1F2937',
+    tabActiveBg: darkTheme ? '#17CC17' : '#1E2C26',
     barTrack:    darkTheme ? '#334155' : '#E5E7EB',
   };
 
@@ -107,12 +111,12 @@ export const AchievementsScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#10B981" />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#17CC17" />
         }
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
@@ -123,21 +127,26 @@ export const AchievementsScreen = () => {
         </View>
 
         {/* Progress Card */}
-        <View style={[styles.progressCard, { backgroundColor: colors.cardBg }]}>
-          <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>ELITE PERFORMER</Text>
-          <Text style={[styles.progressTitle, { color: colors.text }]}>
-            You've earned <Text style={styles.progressHighlight}>{totalBadges}</Text>
-            {'\n'}badges
-          </Text>
-          <View style={styles.progressInfo}>
-            <Text style={[styles.progressNext, { color: colors.textSecondary }]}>NEXT: MASTER TIER</Text>
-            <Text style={[styles.progressCount, { color: colors.text }]}>{totalBadges}/{totalAchievements}</Text>
+        <View style={styles.progressCard}>
+          <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+          <View style={styles.progressTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.progressLabel}>ELITE PERFORMER</Text>
+              <Text style={styles.progressTitle}>
+                You've earned <Text style={styles.progressHighlight}>{totalBadges}</Text> badges
+              </Text>
+            </View>
+            <AnimatedMascot key={totalBadges > 0 ? 'happy' : 'thinking'} size={72} mood={totalBadges > 0 ? 'happy' : 'thinking'} label="Buffy celebrating" />
           </View>
-          <View style={[styles.progressBarContainer, { backgroundColor: colors.barTrack }]}>
+          <View style={styles.progressInfo}>
+            <Text style={styles.progressNext}>NEXT: MASTER TIER</Text>
+            <Text style={styles.progressCount}>{totalBadges}/{totalAchievements}</Text>
+          </View>
+          <View style={styles.progressBarContainer}>
             <View
               style={[
                 styles.progressBar,
-                { width: `${(totalBadges / totalAchievements) * 100}%` },
+                { width: `${totalAchievements ? (totalBadges / totalAchievements) * 100 : 0}%` },
               ]}
             />
           </View>
@@ -146,7 +155,7 @@ export const AchievementsScreen = () => {
         {/* Category Tabs */}
         <View style={styles.categoriesContainer}>
           {categories.map((category) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={category}
               style={[
                 styles.categoryTab,
@@ -175,12 +184,12 @@ export const AchievementsScreen = () => {
         <View style={styles.achievementsGrid}>
           {loading ? (
             <View style={styles.centerContainer}>
-              <ActivityIndicator size="large" color="#10B981" />
+              <AnimatedMascot size={72} mood="thinking" label="Loading" />
             </View>
           ) : error ? (
             <View style={styles.centerContainer}>
               <Text style={styles.errorText}>{error}</Text>
-              <TouchableOpacity onPress={() => loadAchievements()} style={styles.retryButton}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => loadAchievements()} style={styles.retryButton}>
                 <Text style={styles.retryText}>Retry</Text>
               </TouchableOpacity>
             </View>
@@ -205,9 +214,11 @@ export const AchievementsScreen = () => {
         </View>
 
         {/* Share Button */}
-        <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
-          <Ionicons name="share-social" size={20} color="#FFFFFF" />
+        <TouchableOpacity accessibilityRole="button" style={styles.shareButton} onPress={handleShare}>
           <Text style={styles.shareButtonText}>Share Your Progress</Text>
+          <View style={styles.shareCircle}>
+            <Ionicons name="arrow-up" size={16} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+          </View>
         </TouchableOpacity>
 
         <View style={styles.bottomSpacer} />
@@ -248,33 +259,33 @@ const styles = StyleSheet.create({
     width: 40,
   },
   progressCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 24,
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
+    padding: 20,
     marginHorizontal: 20,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: 20,
+    overflow: 'hidden',
+  },
+  progressTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
   },
   progressLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6B7280',
+    color: 'rgba(255,255,255,0.65)',
     letterSpacing: 1,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   progressTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#1F2937',
-    lineHeight: 36,
-    marginBottom: 16,
+    fontSize: 21,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 27,
   },
   progressHighlight: {
-    color: '#10B981',
+    color: '#17CC17',
   },
   progressInfo: {
     flexDirection: 'row',
@@ -285,23 +296,23 @@ const styles = StyleSheet.create({
   progressNext: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6B7280',
+    color: 'rgba(255,255,255,0.65)',
     letterSpacing: 0.5,
   },
   progressCount: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#FFFFFF',
   },
   progressBarContainer: {
     height: 8,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: 4,
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     borderRadius: 4,
   },
   categoriesContainer: {
@@ -311,9 +322,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   categoryTab: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 999,
     backgroundColor: '#FFFFFF',
   },
   categoryTabActive: {
@@ -328,7 +339,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   categoryTitle: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '700',
     color: '#1F2937',
     paddingHorizontal: 20,
@@ -348,18 +359,27 @@ const styles = StyleSheet.create({
   shareButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1F2937',
-    borderRadius: 24,
-    paddingVertical: 16,
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    height: 58,
+    paddingLeft: 26,
+    paddingRight: 7,
     marginHorizontal: 20,
-    gap: 8,
-     marginTop: 60,
+    justifyContent: 'space-between',
+    marginTop: 40,
   },
   shareButtonText: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '800',
+    color: '#14141E',
+  },
+  shareCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bottomSpacer: {
     height: 100,

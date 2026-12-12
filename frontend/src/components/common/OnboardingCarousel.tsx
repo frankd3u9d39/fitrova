@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, FlatList, TouchableOpacity, Dimensions, Activit
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../theme';
+import { AnimatedMascot, MascotMood } from './AnimatedMascot';
 import { getOnboardingSlides, completeOnboarding, OnboardingSlideData } from '../../services/api/systemService';
 
 const { width, height } = Dimensions.get('window');
@@ -107,22 +108,22 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({ userId, 
     }
   };
 
-  // Maps slide titles to beautiful icons
-  const getIconName = (title: string): keyof typeof Ionicons.glyphMap => {
+  // The mascot acts out each slide: waves hello, gets excited about workouts, celebrates progress
+  const getMascotMood = (title: string): MascotMood => {
     const lowerTitle = title.toLowerCase();
-    if (lowerTitle.includes('welcome')) return 'sparkles-outline';
-    if (lowerTitle.includes('workout') || lowerTitle.includes('assistant')) return 'barbell-outline';
-    if (lowerTitle.includes('track') || lowerTitle.includes('progress') || lowerTitle.includes('nutrition')) return 'analytics-outline';
-    return 'fitness-outline';
+    if (lowerTitle.includes('welcome')) return 'wave';
+    if (lowerTitle.includes('workout') || lowerTitle.includes('assistant')) return 'happy';
+    if (lowerTitle.includes('track') || lowerTitle.includes('progress') || lowerTitle.includes('nutrition')) return 'celebrate';
+    return 'idle';
   };
 
   const renderSlide = ({ item }: { item: OnboardingSlideData }) => {
-    const iconName = getIconName(item.title);
+    const mood = getMascotMood(item.title);
     return (
       <View style={styles.slideContainer}>
         {/* Animated Glow Circle Background */}
         <View style={styles.iconCircle}>
-          <Ionicons name={iconName} size={64} color={theme.colors.primary} />
+          <AnimatedMascot size={92} mood={mood} decorative />
           <View style={styles.pulseRing} />
         </View>
         
@@ -135,7 +136,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({ userId, 
   if (loading) {
     return (
       <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <AnimatedMascot size={72} mood="thinking" label="Loading" />
       </View>
     );
   }
@@ -177,7 +178,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({ userId, 
         {/* Buttons Row */}
         <View style={styles.buttonRow}>
           {currentIndex === slides.length - 1 && (
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={styles.getStartedButton} 
               onPress={handleFinish} 
               activeOpacity={0.8}
@@ -216,12 +217,12 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+    backgroundColor: 'rgba(23, 204, 23, 0.05)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: theme.spacing.xxl,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.1)',
+    borderColor: 'rgba(23, 204, 23, 0.1)',
     position: 'relative',
   },
   pulseRing: {
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
     height: 160,
     borderRadius: 80,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.05)',
+    borderColor: 'rgba(23, 204, 23, 0.05)',
     zIndex: -1,
   },
   title: {

@@ -12,12 +12,14 @@ import {
   Dimensions,
   Platform,
   StatusBar,
-  TextInput
+  TextInput,
+  Linking,
+  Modal
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -26,6 +28,9 @@ import { completeWorkout, getExerciseHistory, logExerciseSet, ExerciseHistory } 
 import { theme } from '../../../theme';
 import { iosLight } from '../../../theme/ios';
 import { Svg, Circle } from 'react-native-svg';
+import { AnimatedMascot, MascotMood } from '../../../components/common/AnimatedMascot';
+import { CelebrationGlitter, GlitterVariant } from '../../../components/common/CelebrationGlitter';
+import { MascotThoughtPrompt } from '../../../components/common/MascotThoughtPrompt';
 
 // iOS-token-backed palette — same key names the screen already uses
 // throughout, so every existing COLORS.X reference below just picks up
@@ -86,7 +91,7 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
       <View style={[styles.errorContainer, { paddingTop: insets.top }]}>
         <Ionicons name="alert-circle-outline" size={60} color="#EF4444" />
         <Text style={styles.errorText}>No workout data available.</Text>
-        <TouchableOpacity style={styles.finishBtn} onPress={safeGoBack}>
+        <TouchableOpacity accessibilityRole="button" style={styles.finishBtn} onPress={safeGoBack}>
           <Text style={styles.finishBtnText}>GO BACK</Text>
         </TouchableOpacity>
       </View>
@@ -209,7 +214,7 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
     return (
       <View style={[styles.errorContainer, { paddingTop: insets.top }]}>
         <Text style={styles.errorText}>No exercises found for this workout.</Text>
-        <TouchableOpacity style={styles.finishBtn} onPress={safeGoBack}>
+        <TouchableOpacity accessibilityRole="button" style={styles.finishBtn} onPress={safeGoBack}>
           <Text style={styles.finishBtnText}>GO BACK</Text>
         </TouchableOpacity>
       </View>
@@ -243,13 +248,87 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
   const youtubeId = videoUrl ? getYoutubeId(videoUrl) : null;
   
   const [youtubeError, setYoutubeError] = useState(false);
+  // The demo shows a clear poster with a play button first; the embedded player only loads on tap.
+  const [demoStarted, setDemoStarted] = useState(false);
+  const [heroWidth, setHeroWidth] = useState(width - 40);
+  // Sharpest poster YouTube has; falls back to the standard one if this size doesn't exist for the video.
+  const [thumbFallback, setThumbFallback] = useState(false);
+  // Buffy is the way into the AI form check: she walks in and asks, and if you say "Not now" she walks
+  // away and comes back to ask again 10 minutes later.
+  const [nudgeVisible, setNudgeVisible] = useState(false);
+  const nudgeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const NUDGE_REPEAT_MS = 10 * 60 * 1000;
+  const NUDGE_FIRST_MS = 5 * 1000;
+  const NUDGE_IGNORED_MS = 30 * 1000;
+  const scheduleNudge = (ms: number) => {
+    if (nudgeTimer.current) clearTimeout(nudgeTimer.current);
+    nudgeTimer.current = setTimeout(() => {
+      setNudgeVisible(true);
+      // not answered: she wanders off by herself and tries again later
+      nudgeTimer.current = setTimeout(() => dismissNudge(), NUDGE_IGNORED_MS);
+    }, ms);
+  };
+  const dismissNudge = () => {
+    setNudgeVisible(false);
+    scheduleNudge(NUDGE_REPEAT_MS);
+  };
+  useEffect(() => {
+    scheduleNudge(NUDGE_FIRST_MS);
+    return () => { if (nudgeTimer.current) clearTimeout(nudgeTimer.current); };
+  }, []);  // Shown after the last exercise: Buffy celebrates the milestone this workout reached
+  const [finished, setFinished] = useState<{ total: number | null; streak: number; badges: string[] } | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [modalPlaying, setModalPlaying] = useState(true);
+  const winW = Dimensions.get('window').width;
+  const expandedH = Math.min(Dimensions.get('window').height * 0.78, winW * 1.9);
+  // Vertical (Shorts-style) clips are letterboxed inside a 16:9 player; ask YouTube for the clip's shape
+  // so the frame can be filled by the clip itself.
+  const [isPortrait, setIsPortrait] = useState(false);
+  useEffect(() => {
+    setIsPortrait(false);
+    if (!youtubeId) return;
+    let cancelled = false;
+    // YouTube's metadata always reports a wide shape, so look at the poster instead: a vertical clip has
+    // flat grey bars down both sides. (Web only; phones keep the standard 16:9 frame.)
+    const doc: any = (globalThis as any).document;
+    if (Platform.OS !== 'web' || !doc) return;
+    const img: any = new (globalThis as any).Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = doc.createElement('canvas');
+        c.width = 64; c.height = 48;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 64, 48);
+        const lum = (x: number, y: number) => { const p = ctx.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3; };
+        const spread = (x0: number, x1: number) => {
+          const v: number[] = [];
+          for (let y = 2; y < 46; y += 4) for (let x = x0; x < x1; x += 2) v.push(lum(x, y));
+          const mean = v.reduce((a, b) => a + b, 0) / v.length;
+          return Math.sqrt(v.reduce((a, b) => a + (b - mean) * (b - mean), 0) / v.length);
+        };
+        const bars = Math.max(spread(1, 14), spread(50, 63));
+        const middle = spread(22, 42);
+        if (!cancelled && bars < 24 && middle > bars * 2.5) setIsPortrait(true);
+      } catch (e) { }
+    };
+    img.src = 'https://img.youtube.com/vi/' + youtubeId + '/hqdefault.jpg';
+    return () => { cancelled = true; };
+  }, [youtubeId]);
+  const thumbUrl = youtubeId ? 'https://img.youtube.com/vi/' + youtubeId + (thumbFallback ? '/hqdefault.jpg' : '/sddefault.jpg') : null;
 
   useEffect(() => {
     if (youtubeId) {
       console.log('📺 [YouTube]: Found ID:', youtubeId, 'from URL:', videoUrl);
       setYoutubeError(false);
     }
+    setDemoStarted(false);
   }, [youtubeId, videoUrl, currentIndex]);
+
+  const openFormCheck = () => navigation.navigate('FormCheck' as any, {
+    userId,
+    exercise: typeof currentExercise === 'string' ? currentExercise : currentExercise.name
+  });
 
   const handleNext = async () => {
     if (isLastExercise) {
@@ -257,28 +336,17 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
         setLoading(true);
         const result = await completeWorkout(userId || 1, workout.name, workout.duration);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-        if (result.newly_unlocked && result.newly_unlocked.length > 0) {
-          const badgeList = result.newly_unlocked.map((a: string) => `🏆 ${a}`).join('\n');
-          CustomAlert.alert(
-            '🎉 Achievement Unlocked!',
-            `Workout completed! Great job! 💪\n\nNew badges earned:\n${badgeList}`,
-            [{ text: 'Awesome!', onPress: safeGoBack }]
-          );
-        } else {
-          CustomAlert.alert('Success', 'Workout completed! Great job! 💪', [
-            { text: 'OK', onPress: safeGoBack }
-          ]);
-        }
+        setFinished({
+          total: result.total_workouts ?? null,
+          streak: result.streak_days ?? 0,
+          badges: result.newly_unlocked || [],
+        });
       } catch (err) {
         console.warn('AI service unavailable for logging', err);
-        CustomAlert.alert('Success', 'Workout completed! Great job! 💪\n\n(Offline mode)', [
-          { text: 'OK', onPress: safeGoBack }
-        ]);
+        setFinished({ total: null, streak: 0, badges: [] });
       } finally {
         setLoading(false);
-      }
-    } else {
+      }    } else {
       setIsRestMode(true);
       setRestTimeLeft(30);
       setCurrentIndex((prev) => prev + 1);
@@ -307,50 +375,123 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
     setRestTimeLeft((prev) => Math.max(0, prev + delta));
   };
 
-  const renderRestView = () => (
-    <View style={[styles.restContainer, { paddingTop: insets.top }]}>
-      <View style={styles.restHeader}>
-        <Text style={styles.restLabel}>TAKE A BREATH</Text>
-        <View style={styles.restTimerRow}>
-          <TouchableOpacity
-            style={styles.restAdjustBtn}
-            onPress={() => adjustRest(-15)}
-            accessibilityLabel="Subtract 15 seconds"
-          >
-            <Text style={styles.restAdjustText}>−15</Text>
-          </TouchableOpacity>
-          <Text style={styles.restTimer}>{`${restTimeLeft}s`}</Text>
-          <TouchableOpacity
-            style={styles.restAdjustBtn}
-            onPress={() => adjustRest(15)}
-            accessibilityLabel="Add 15 seconds"
-          >
-            <Text style={styles.restAdjustText}>+15</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-      <View style={styles.upNextCard}>
-        <Text style={styles.upNextLabel}>UP NEXT</Text>
-        <Image source={{ uri: imageUrl }} style={styles.upNextImage} />
-        <Text style={styles.upNextTitle}>{typeof currentExercise === 'string' ? currentExercise : currentExercise.name}</Text>
-        <Text style={styles.upNextDetails}>
-          {typeof currentExercise !== 'string' && currentExercise.sets ? `${currentExercise.sets} Sets • ` : null}
-          {typeof currentExercise !== 'string' && currentExercise.reps ? `${currentExercise.reps} Reps` : null}
-        </Text>
-      </View>
-      <TouchableOpacity 
-        style={styles.skipRestBtn} 
-        onPress={() => {
-          setIsRestMode(false);
-          setIsTimerRunning(true);
-        }}
-      >
-        <Text style={styles.skipRestText}>SKIP REST</Text>
-        <Ionicons name="play-skip-forward" size={18} color="#10B981" />
-      </TouchableOpacity>
-    </View>
-  );
+  // Between exercises Buffy celebrates with glitter and a few words of encouragement.
+  // Each one has its own pose for Buffy, its own glitter and its own words.
+  const CHEERS: { title: string; text: string; mood: MascotMood; glitter: GlitterVariant }[] = [
+    { title: 'Nailed it!', text: 'That was strong. Shake it out, you are warming up nicely.', mood: 'celebrate', glitter: 'confetti' },
+    { title: 'I love that effort!', text: 'Every rep counts and you just stacked a few more. Keep that energy.', mood: 'love', glitter: 'hearts' },
+    { title: 'Beast mode on!', text: 'You showed up and pushed through. That is how progress is built.', mood: 'flex', glitter: 'burst' },
+    { title: 'Smooth moves!', text: 'Clean form, steady breathing. You make it look easy.', mood: 'wink', glitter: 'sparkles' },
+    { title: 'You are a star!', text: 'Do not stop now. The next one is waiting and you are ready.', mood: 'wave', glitter: 'stars' },
+    { title: 'So proud of you!', text: 'Tough moves, real effort. Breathe, then let us go again.', mood: 'happy', glitter: 'bubbles' },
+  ];
 
+  const renderRestView = () => {
+    const done = Math.max(currentIndex, 1);
+    const total = workout.exercises.length;
+    const cheer = CHEERS[(done - 1) % CHEERS.length];
+    return (
+      <View style={[styles.restContainer, { paddingTop: insets.top }]}>
+        <CelebrationGlitter key={cheer.glitter} variant={cheer.glitter} />
+        <View style={styles.restHeader}>
+          <AnimatedMascot key={cheer.mood} size={170} mood={cheer.mood} label="Buffy celebrating with you" />
+          <Text style={styles.cheerTitle}>{cheer.title}</Text>
+          <Text style={styles.cheerText}>{cheer.text}</Text>
+          <View style={styles.cheerPill}>
+            <Ionicons name="checkmark-circle" size={16} color="#0B8A0B" />
+            <Text style={styles.cheerPillText}>{`${done} of ${total} exercises done`}</Text>
+          </View>
+        </View>
+        <TouchableOpacity accessibilityRole="button"
+          activeOpacity={0.85}
+          style={styles.cheerContinue}
+          onPress={() => {
+            setIsRestMode(false);
+            setIsTimerRunning(true);
+          }}
+        >
+          <Text style={styles.cheerContinueText}>{`Next exercise  ·  ${restTimeLeft}s`}</Text>
+          <View style={styles.cheerContinueCircle}>
+            <Ionicons name="arrow-up" size={16} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+          </View>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+  const renderFinishedView = () => {
+    const f = finished!;
+    const ordinal = (n: number) => {
+      const s = ['th', 'st', 'nd', 'rd'];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    };
+    const MILESTONES = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 365, 500, 1000];
+    const isMilestone = f.total !== null && MILESTONES.includes(f.total);
+    const hasBadge = f.badges.length > 0;
+
+    let headline = 'Workout complete!';
+    let text = 'You finished every exercise. Rest well, you earned it.';
+    let mood: MascotMood = 'celebrate';
+    let glitter: GlitterVariant = 'confetti';
+    let tag = 'WORKOUT DONE';
+
+    if (hasBadge) {
+      headline = f.badges.length > 1 ? 'New badges unlocked!' : 'New badge unlocked!';
+      text = f.badges.join('  •  ');
+      mood = 'flex';
+      glitter = 'burst';
+      tag = 'ACHIEVEMENT';
+    } else if (isMilestone) {
+      headline = f.total === 1 ? 'Your very first workout!' : `${ordinal(f.total as number)} workout done!`;
+      text = f.total === 1 ? 'Every journey starts with one. I am so proud of you.' : 'That is a real milestone. Look how far you have come.';
+      mood = 'love';
+      glitter = 'hearts';
+      tag = 'MILESTONE';
+    } else if (f.streak >= 2) {
+      headline = `${f.streak}-day streak!`;
+      text = 'Showing up day after day is the whole secret. Keep it alive tomorrow.';
+      mood = 'wink';
+      glitter = 'stars';
+      tag = 'STREAK';
+    } else if (f.total !== null) {
+      text = `That is workout number ${f.total}. Every one adds up.`;
+      glitter = 'sparkles';
+    }
+
+    return (
+      <View style={[styles.restContainer, { paddingTop: insets.top }]}>
+        <CelebrationGlitter key={glitter} variant={glitter} />
+        <View style={styles.restHeader}>
+          <Text style={styles.finishTag}>{tag}</Text>
+          <AnimatedMascot key={mood} size={150} mood={mood} label="Buffy celebrating your workout" />
+          <Text style={styles.cheerTitle}>{headline}</Text>
+          <Text style={styles.cheerText}>{text}</Text>
+          <View style={styles.finishChips}>
+            {f.total !== null ? (
+              <View style={styles.cheerPill}>
+                <Ionicons name="barbell" size={15} color="#0B8A0B" />
+                <Text style={styles.cheerPillText}>{`${f.total} workout${f.total === 1 ? '' : 's'} total`}</Text>
+              </View>
+            ) : null}
+            {f.streak >= 1 ? (
+              <View style={styles.cheerPill}>
+                <Ionicons name="flame" size={15} color="#0B8A0B" />
+                <Text style={styles.cheerPillText}>{`${f.streak}-day streak`}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} style={styles.cheerContinue} onPress={safeGoBack}>
+          <Text style={styles.cheerContinueText}>Finish</Text>
+          <View style={styles.cheerContinueCircle}>
+            <Ionicons name="checkmark" size={20} color="#FFFFFF" />
+          </View>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  if (finished) return renderFinishedView();
   if (isRestMode) return renderRestView();
 
   return (
@@ -359,7 +500,7 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
       
       {/* Top Navigation Bar */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 10 }]}>
-        <TouchableOpacity style={styles.iconButton} onPress={safeGoBack}>
+        <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.iconButton} onPress={safeGoBack}>
           <Ionicons name="close" size={24} color={COLORS.TEXT} />
         </TouchableOpacity>
         <View style={styles.progressPill}>
@@ -377,17 +518,55 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
         </View>
 
         {/* Hero Video Section */}
-        <View style={styles.heroWrapper}>
-          {youtubeId && !youtubeError ? (
+        <View style={styles.heroOuter}>
+        <View style={styles.heroWrapper} onLayout={(e) => setHeroWidth(e.nativeEvent.layout.width)}>
+          {youtubeId && (!demoStarted || youtubeError) ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Play exercise demo"
+              activeOpacity={0.9}
+              style={styles.heroImage}
+              onPress={() => {
+                if (youtubeError) {
+                  Linking.openURL(videoUrl as string);
+                } else {
+                  setDemoStarted(true);
+                }
+              }}
+            >
+              {/* Blurred copy fills the frame; the sharp poster sits on top */}
+              <Image source={{ uri: thumbUrl || imageUrl }} style={[styles.heroImage, styles.heroBlur]} resizeMode="cover" blurRadius={22} />
+              {/* Portrait clips come with grey bars baked into the poster, so crop to the clip itself */}
+              {isPortrait ? (
+                <View style={{ position: 'absolute', alignSelf: 'center', top: 0, height: heroWidth * (9 / 16), width: heroWidth * (9 / 16) * (9 / 16), overflow: 'hidden', backgroundColor: '#000' }}>
+                  <Image
+                    source={{ uri: thumbUrl || imageUrl }}
+                    style={{ position: 'absolute', top: 0, height: heroWidth * (9 / 16), width: heroWidth * (9 / 16) * (4 / 3), left: -(heroWidth * (9 / 16) * (4 / 3) - heroWidth * (9 / 16) * (9 / 16)) / 2 }}
+                    resizeMode="cover"
+                    onError={() => setThumbFallback(true)}
+                  />
+                </View>
+              ) : (
+                <Image source={{ uri: thumbUrl || imageUrl }} style={[styles.heroImage, { position: 'absolute' }]} resizeMode="cover" onError={() => setThumbFallback(true)} />
+              )}
+              <View style={styles.heroPlayCircle}>
+                <Ionicons name={youtubeError ? 'open-outline' : 'play'} size={30} color="#14141E" style={{ marginLeft: youtubeError ? 0 : 3 }} />
+              </View>
+              <View style={styles.heroCaption}>
+                <Text style={styles.heroCaptionText}>{youtubeError ? 'Open demo on YouTube' : 'Watch how it is done'}</Text>
+              </View>
+            </TouchableOpacity>
+          ) : youtubeId ? (
             <YoutubePlayer
-              height={width * (9/16)}
-              play={isTimerRunning}
+              height={heroWidth * (9 / 16)}
+              width={heroWidth}
+              play={demoStarted}
               videoId={youtubeId}
               mute={true}
               host="https://www.youtube-nocookie.com"
               onChangeState={(state) => {
                 if (state === 'playing') setIsTimerRunning(true);
-                else if (state === 'paused' || state === 'ended') setIsTimerRunning(false);
+                else if (state === 'paused') setIsTimerRunning(false);
               }}
               onError={(e) => {
                 console.log('❌ [YouTube Error]:', e);
@@ -399,6 +578,7 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
                 playlist: youtubeId,
                 controls: true,
                 modestbranding: true,
+                rel: false,
               }}
               webViewProps={{
                 allowsFullscreenVideo: true,
@@ -415,20 +595,48 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
           ) : (
             <Image source={{ uri: imageUrl }} style={styles.heroImage} />
           )}
-
-          {/* AI Form Check Pill */}
-          <TouchableOpacity 
-            style={styles.formCheckPill}
-            onPress={() => navigation.navigate('FormCheck' as any, { 
-              userId,
-              exercise: typeof currentExercise === 'string' ? currentExercise : currentExercise.name
-            })}
-          >
-            <Ionicons name="videocam" size={16} color={COLORS.ON_PRIMARY_CONTAINER} />
-            <Text style={styles.formCheckPillText}>AI Form Check</Text>
-          </TouchableOpacity>
         </View>
 
+        {youtubeId && !youtubeError ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Expand video"
+            activeOpacity={0.85}
+            style={styles.expandNotch}
+            onPress={() => { setDemoStarted(false); setModalPlaying(true); setExpanded(true); }}
+          >
+            <Feather name="maximize-2" size={20} color="#14141E" />
+          </TouchableOpacity>
+        ) : null}
+        </View>
+        {/* Expanded video: as large as the phone allows */}
+        {youtubeId ? (
+          <Modal visible={expanded} animationType="fade" onRequestClose={() => setExpanded(false)} statusBarTranslucent>
+            <View style={styles.expandedBackdrop}>
+              <TouchableOpacity accessibilityLabel="Close video" accessibilityRole="button" style={[styles.expandedClose, { top: Math.max(insets.top, 12) + 8 }]} onPress={() => setExpanded(false)}>
+                <Ionicons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+              <TouchableOpacity activeOpacity={1} onPress={() => setModalPlaying((p) => !p)} style={{ width: winW, height: expandedH, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+                <View pointerEvents={Platform.OS === 'web' ? 'auto' : 'none'} style={{ width: winW, height: winW * (9 / 16), transform: [{ scale: isPortrait ? expandedH / (winW * (9 / 16)) : 1 }] }}>
+                  <YoutubePlayer
+                    height={winW * (9 / 16)}
+                    width={winW}
+                    play={expanded && modalPlaying}
+                    videoId={youtubeId}
+                    mute={true}
+                    host="https://www.youtube-nocookie.com"
+                    initialPlayerParams={{ loop: true, playlist: youtubeId, controls: !isPortrait, modestbranding: true, rel: false }}
+                    webViewProps={{ allowsFullscreenVideo: true, androidLayerType: 'hardware', origin: 'https://www.youtube-nocookie.com' }}
+                  />
+                </View>
+                {isPortrait && !modalPlaying ? (
+                  <View style={styles.heroPlayCircle}><Ionicons name="play" size={30} color="#14141E" style={{ marginLeft: 3 }} /></View>
+                ) : null}
+              </TouchableOpacity>
+              <Text style={styles.expandedHint}>{isPortrait ? 'Tap the video to pause or play' : 'Use the player controls'}</Text>
+            </View>
+          </Modal>
+        ) : null}
         {/* Metrics Grid */}
         <View style={styles.metricsGrid}>
           <View style={styles.metricCard}>
@@ -486,77 +694,16 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
           </View>
         </View>
 
-        {/* Log Your Sets — real weight/reps logging, prefilled from last session */}
-        <View style={styles.logSetsCard}>
-          <View style={styles.logSetsHeader}>
-            <Text style={styles.logSetsTitle}>LOG YOUR SETS</Text>
-            {exerciseHistory?.best_weight_kg != null && (
-              <Text style={styles.logSetsBest}>PR {exerciseHistory.best_weight_kg}kg</Text>
-            )}
-          </View>
-          {exerciseHistory?.last_session_date && (
-            <Text style={styles.logSetsLastTime}>
-              Last time: {new Date(exerciseHistory.last_session_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-            </Text>
-          )}
-
-          {setLogs.map((row, index) => (
-            <View key={index} style={styles.setRow}>
-              <View style={styles.setNumberBadge}>
-                <Text style={styles.setNumberText}>{index + 1}</Text>
-              </View>
-              <TextInput
-                style={styles.setInput}
-                placeholder="kg"
-                placeholderTextColor={COLORS.OUTLINE}
-                keyboardType="decimal-pad"
-                value={row.weight}
-                onChangeText={(v) => updateSetField(index, 'weight', v)}
-              />
-              <Text style={styles.setInputSeparator}>×</Text>
-              <TextInput
-                style={styles.setInput}
-                placeholder="reps"
-                placeholderTextColor={COLORS.OUTLINE}
-                keyboardType="number-pad"
-                value={row.reps}
-                onChangeText={(v) => updateSetField(index, 'reps', v)}
-              />
-              <TouchableOpacity
-                style={[styles.setLogBtn, row.logged && styles.setLogBtnDone]}
-                onPress={() => handleLogSet(index)}
-                disabled={loggingSetIndex === index}
-                accessibilityLabel={`Log set ${index + 1}`}
-              >
-                {loggingSetIndex === index ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : row.logged ? (
-                  <Ionicons name={row.isPr ? 'trophy' : 'checkmark'} size={18} color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.setLogBtnText}>Log</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          ))}
-
-          {prToast && (
-            <View style={styles.prToast}>
-              <Ionicons name="trophy" size={16} color="#FFFFFF" />
-              <Text style={styles.prToastText}>{prToast}</Text>
-            </View>
-          )}
-        </View>
-
         {/* Instructions Section */}
         <View style={styles.instructionsCard}>
           <View style={styles.tabHeader}>
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               onPress={() => setActiveTab('How To')}
               style={[styles.tabButton, activeTab === 'How To' && styles.tabButtonActive]}
             >
               <Text style={[styles.tabText, activeTab === 'How To' && styles.tabTextActive]}>How To</Text>
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               onPress={() => setActiveTab('Tips')}
               style={[styles.tabButton, activeTab === 'Tips' && styles.tabButtonActive]}
             >
@@ -617,30 +764,50 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
         <View style={{ height: 240 }} />
       </ScrollView>
 
+      <MascotThoughtPrompt
+        visible={nudgeVisible}
+        tag="AI FORM CHECK"
+        title="Want me to check your form?"
+        message="Record a few seconds and I will tell you what to fix."
+        primaryLabel="Check now"
+        secondaryLabel="Not now"
+        onPrimary={() => { dismissNudge(); openFormCheck(); }}
+        onSecondary={dismissNudge}
+        cardBg="#FFFFFF"
+        textColor={COLORS.TEXT}
+        mutedColor={COLORS.TEXT_VARIANT}
+        borderColor="#E5E7EB"
+        bottomOffset={190}
+      />
       {/* Fixed Footer Actions */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={styles.primaryActionButton} 
           onPress={isTimerRunning ? toggleTimer : toggleTimer}
         >
-          <Ionicons 
-            name={isTimerRunning ? "pause" : "play"} 
-            size={24} color={COLORS.ON_PRIMARY_CONTAINER} 
-          />
           <Text style={styles.primaryActionButtonText}>
-            {isTimerRunning ? "PAUSE WORKOUT" : "START WORKOUT"}
+            {isTimerRunning ? 'Pause Workout' : 'Start Workout'}
           </Text>
+          <View style={styles.primaryActionCircle}>
+            <Ionicons
+              name={isTimerRunning ? 'pause' : 'play'}
+              size={20} color="#FFFFFF"
+              style={isTimerRunning ? undefined : { marginLeft: 2 }}
+            />
+          </View>
         </TouchableOpacity>
         
         {currentIndex > 0 && (
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={styles.secondaryActionButton} 
             onPress={handleNext}
           >
             <Text style={styles.secondaryActionButtonText}>
-              {isLastExercise ? "COMPLETE WORKOUT" : "NEXT EXERCISE"}
+              {isLastExercise ? 'Complete Workout' : 'Next Exercise'}
             </Text>
-            <Ionicons name="chevron-forward" size={20} color={COLORS.TEXT} />
+            <View style={styles.secondaryActionCircle}>
+              <Ionicons name="arrow-up" size={15} color="#14141E" style={{ transform: [{ rotate: '45deg' }] }} />
+            </View>
           </TouchableOpacity>
         )}
       </View>
@@ -670,7 +837,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   progressPill: {
-    backgroundColor: '#EDEEEF',
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingVertical: 4,
     borderRadius: 20,
@@ -689,7 +856,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   exerciseName: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: '800',
     color: COLORS.TEXT,
     textAlign: 'center',
@@ -697,19 +864,207 @@ const styles = StyleSheet.create({
   heroWrapper: {
     width: '100%',
     aspectRatio: 16 / 9,
-    backgroundColor: '#000',
-    borderRadius: 24,
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 4,
-    marginBottom: 24,
+    marginBottom: 0,
   },
   heroImage: {
     width: '100%',
     height: '100%',
+  },
+  formCheckGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  nudgeWrap: {
+    position: 'absolute',
+    right: 0,
+    bottom: '100%',
+    width: 280,
+    marginBottom: 6,
+    zIndex: 30,
+  },
+  nudgeCloud: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  nudgeTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.TEXT,
+    marginBottom: 4,
+  },
+  nudgeText: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.TEXT_VARIANT,
+    marginBottom: 12,
+  },
+  nudgeActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  nudgeYes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    paddingLeft: 14,
+    paddingRight: 3,
+    paddingVertical: 3,
+  },
+  nudgeYesText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#14141E',
+  },
+  nudgeYesCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nudgeNo: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.TEXT_VARIANT,
+  },
+  nudgeTail: {
+    alignItems: 'flex-end',
+    gap: 3,
+    marginTop: 3,
+    paddingRight: 20,
+  },
+  nudgeBubble: {
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  heroOuter: {
+    marginBottom: 34,
+  },
+  expandNotch: {
+    position: 'absolute',
+    left: 18,
+    bottom: -26,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#17CC17',
+    borderWidth: 6,
+    borderColor: COLORS.BACKGROUND,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoActions: {
+    zIndex: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: -12,
+    marginBottom: 20,
+  },
+  expandPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#1E2C26',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  expandPillText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  formCheckPillInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.PRIMARY_CONTAINER,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  expandedBackdrop: {
+    flex: 1,
+    backgroundColor: '#000',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  expandedClose: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  expandedHint: {
+    position: 'absolute',
+    bottom: 40,
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 13,
+  },
+  heroBlur: {
+    transform: [{ scale: 1.15 }],
+    ...({ filter: 'blur(22px)' } as object),
+  },
+  heroPlayCircle: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: '50%',
+    marginTop: -34,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#17CC17',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  heroCaption: {
+    position: 'absolute',
+    left: 14,
+    top: 14,
+    backgroundColor: 'rgba(20, 30, 25, 0.78)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  heroCaptionText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   formCheckPill: {
     position: 'absolute',
@@ -746,13 +1101,11 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.OUTLINE_VARIANT,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowRadius: 12,
+    elevation: 2,
   },
   metricValue: {
     fontSize: 24,
@@ -784,15 +1137,13 @@ const styles = StyleSheet.create({
   },
   logSetsCard: {
     backgroundColor: COLORS.SURFACE,
-    borderRadius: 32,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.OUTLINE_VARIANT,
+    borderRadius: 28,
+    padding: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowRadius: 12,
+    elevation: 2,
     marginBottom: 24,
   },
   logSetsHeader: {
@@ -889,15 +1240,13 @@ const styles = StyleSheet.create({
   },
   instructionsCard: {
     backgroundColor: COLORS.SURFACE,
-    borderRadius: 32,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.OUTLINE_VARIANT,
+    borderRadius: 28,
+    padding: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowRadius: 12,
+    elevation: 2,
   },
   emptyInstructions: {
     alignItems: 'center',
@@ -907,18 +1256,19 @@ const styles = StyleSheet.create({
   },
   tabHeader: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E7E8E9',
-    marginBottom: 24,
+    backgroundColor: '#EDF6EF',
+    borderRadius: 999,
+    padding: 4,
+    marginBottom: 22,
   },
   tabButton: {
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-    marginRight: 16,
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: 999,
   },
   tabButtonActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.PRIMARY,
+    backgroundColor: '#1E2C26',
   },
   tabText: {
     fontSize: 14,
@@ -926,7 +1276,7 @@ const styles = StyleSheet.create({
     color: COLORS.OUTLINE,
   },
   tabTextActive: {
-    color: COLORS.PRIMARY,
+    color: '#FFFFFF',
   },
   instructionContent: {
     gap: 20,
@@ -936,10 +1286,10 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   stepBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(0, 109, 51, 0.1)',
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -969,9 +1319,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#F3F4F5',
+    backgroundColor: 'rgba(23, 204, 23, 0.1)',
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 20,
   },
   tipText: {
     flex: 1,
@@ -984,21 +1334,20 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: 'rgba(237, 247, 239, 0.94)',
     paddingHorizontal: 20,
-    paddingTop: 16,
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#EDEEEF',
+    paddingTop: 14,
+    gap: 10,
   },
   primaryActionButton: {
-    height: 64,
-    borderRadius: 32,
+    height: 62,
+    borderRadius: 999,
     backgroundColor: COLORS.PRIMARY_CONTAINER,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 12,
+    paddingLeft: 28,
+    paddingRight: 7,
     shadowColor: COLORS.PRIMARY_CONTAINER,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -1008,23 +1357,38 @@ const styles = StyleSheet.create({
   primaryActionButtonText: {
     color: COLORS.ON_PRIMARY_CONTAINER,
     fontWeight: '800',
-    fontSize: 16,
-    letterSpacing: 0.5,
+    fontSize: 17,
+  },
+  primaryActionCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   secondaryActionButton: {
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1,
-    borderColor: COLORS.OUTLINE_VARIANT,
+    height: 54,
+    borderRadius: 999,
+    backgroundColor: '#1E2C26',
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    paddingLeft: 26,
+    paddingRight: 6,
   },
   secondaryActionButtonText: {
-    color: COLORS.TEXT,
-    fontWeight: '700',
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  secondaryActionCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#17CC17',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorContainer: {
     flex: 1,
@@ -1040,14 +1404,83 @@ const styles = StyleSheet.create({
   },
   restContainer: {
     flex: 1,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: COLORS.BACKGROUND,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 30,
   },
+  finishTag: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    color: '#0B7A0B',
+    marginBottom: 6,
+  },
+  finishChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 18,
+  },
+  cheerTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.TEXT,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  cheerText: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: COLORS.TEXT_VARIANT,
+    textAlign: 'center',
+    marginTop: 8,
+    paddingHorizontal: 12,
+  },
+  cheerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginTop: 18,
+  },
+  cheerPillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0B7A0B',
+  },
+  cheerContinue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    height: 58,
+    paddingLeft: 26,
+    paddingRight: 7,
+    alignSelf: 'stretch',
+    marginTop: 34,
+  },
+  cheerContinueText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#14141E',
+  },
+  cheerContinueCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   restHeader: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 28,
   },
   restLabel: {
     color: COLORS.OUTLINE,
@@ -1063,7 +1496,7 @@ const styles = StyleSheet.create({
   },
   restTimer: {
     color: COLORS.PRIMARY,
-    fontSize: 72,
+    fontSize: 60,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     minWidth: 140,
@@ -1085,14 +1518,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   upNextCard: {
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: COLORS.SURFACE,
     width: '100%',
-    borderRadius: 32,
-    padding: 24,
+    borderRadius: 28,
+    padding: 20,
     alignItems: 'center',
-    marginBottom: 40,
-    borderWidth: 1,
-    borderColor: COLORS.OUTLINE_VARIANT,
+    marginBottom: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   upNextLabel: {
     color: COLORS.OUTLINE,
@@ -1103,16 +1539,16 @@ const styles = StyleSheet.create({
   },
   upNextImage: {
     width: '100%',
-    height: 180,
-    borderRadius: 24,
-    marginBottom: 20,
+    height: 170,
+    borderRadius: 20,
+    marginBottom: 16,
   },
   upNextTitle: {
     color: COLORS.TEXT,
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   upNextDetails: {
     color: COLORS.PRIMARY,
@@ -1125,12 +1561,11 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 15,
     paddingHorizontal: 30,
-    borderRadius: 32,
-    borderWidth: 1,
-    borderColor: COLORS.PRIMARY,
+    borderRadius: 999,
+    backgroundColor: '#1E2C26',
   },
   skipRestText: {
-    color: COLORS.PRIMARY,
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
     letterSpacing: 1,

@@ -21,6 +21,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../../../services/api/apiClient';
 import { WebView } from 'react-native-webview';
 import YoutubePlayer from 'react-native-youtube-iframe';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 const { width } = Dimensions.get('window');
 
@@ -102,7 +103,7 @@ export const YouTubeAnalysisScreen = () => {
       } else if (data.analysis) {
         setAnalysis(data.analysis);
       } else {
-        setError('Unexpected response from AI coach. Please try again.');
+        setError('Unexpected response from Buffy. Please try again.');
       }
     } catch (err: any) {
       console.error('Analysis error:', err);
@@ -131,7 +132,7 @@ export const YouTubeAnalysisScreen = () => {
   };
 
   const renderVideoItem = ({ item }: { item: any }) => (
-    <TouchableOpacity style={[styles.videoCard, { backgroundColor: colors.cardBg }]} onPress={() => analyzeVideo(item)}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.videoCard, { backgroundColor: colors.cardBg }]} onPress={() => analyzeVideo(item)}>
       <Image source={{ uri: item.snippet.thumbnails.medium.url }} style={styles.thumbnail} />
       <View style={styles.videoInfo}>
         <Text style={[styles.videoTitle, { color: colors.text }]} numberOfLines={2}>{item.snippet.title}</Text>
@@ -143,7 +144,7 @@ export const YouTubeAnalysisScreen = () => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]}>AI Video Analysis</Text>
@@ -162,7 +163,7 @@ export const YouTubeAnalysisScreen = () => {
             onSubmitEditing={searchVideos}
           />
         </View>
-        <TouchableOpacity style={styles.searchBtn} onPress={searchVideos}>
+        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={searchVideos}>
           <Text style={styles.searchBtnText}>Search</Text>
         </TouchableOpacity>
       </View>
@@ -182,7 +183,7 @@ export const YouTubeAnalysisScreen = () => {
             />
           </View>
           
-          <TouchableOpacity style={styles.closeVideo} onPress={() => setSelectedVideo(null)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.closeVideo} onPress={() => setSelectedVideo(null)}>
             <Ionicons name="close-circle" size={30} color={theme.colors.primary} />
             <Text style={styles.closeVideoText}>Choose Another Video</Text>
           </TouchableOpacity>
@@ -192,7 +193,7 @@ export const YouTubeAnalysisScreen = () => {
             
             {analyzing ? (
               <View style={styles.analyzingContainer}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <AnimatedMascot size={72} mood="thinking" label="Loading" />
                 <Text style={[styles.analyzingText, { color: colors.textSecondary }]}>Extracting Pose Data & Analyzing...</Text>
               </View>
             ) : error ? (
@@ -237,7 +238,7 @@ export const YouTubeAnalysisScreen = () => {
                   </>
                 )}
 
-                <TouchableOpacity 
+                <TouchableOpacity accessibilityRole="button" 
                   style={styles.mirrorBtn} 
                   onPress={() => navigation.navigate('FormCheck' as any, { 
                     exercise: analysis.exercise ?? analysis.detected_exercise ?? 'Workout',
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   searchBtnText: {
-    color: '#fff',
+    color: '#14141E',
     fontWeight: '700',
   },
   listContainer: {
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
   mirrorBtnText: {
-    color: '#fff',
+    color: '#14141E',
     fontWeight: '800',
     letterSpacing: 1,
   },

@@ -44,12 +44,17 @@ export const Input = ({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           secureTextEntry={secureTextEntry}
+          accessibilityLabel={props.accessibilityLabel || label || props.placeholder}
+          accessibilityHint={error ? `Error: ${error}` : props.accessibilityHint}
           {...props}
         />
         {isPassword ? (
           <TouchableOpacity
             onPress={() => setSecureTextEntry(!secureTextEntry)}
             style={styles.iconContainer}
+            accessibilityRole="button"
+            accessibilityLabel={secureTextEntry ? 'Show password' : 'Hide password'}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
             <Ionicons 
               name={secureTextEntry ? 'eye-off-outline' : 'eye-outline'} 
@@ -61,7 +66,11 @@ export const Input = ({
            <View style={styles.iconContainer}>{rightIcon}</View>
         ) : null}
       </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && (
+        <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
     </View>
   );
 };
@@ -98,6 +107,9 @@ const styles = StyleSheet.create({
     ...theme.typography.body,
     color: theme.colors.text,
     height: '100%',
+    // On web the browser draws its own square focus ring inside our rounded, green-bordered field.
+    // The container already shows the focus state, so hide the browser's ring.
+    ...({ outlineStyle: 'none', outlineWidth: 0 } as object),
   },
   iconContainer: {
     marginLeft: theme.spacing.sm,

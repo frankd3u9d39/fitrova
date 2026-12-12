@@ -11,6 +11,8 @@ import {
   Modal,
   Linking,
   Animated,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,8 +23,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { savePreferences } from '../../../services/api/settingsService';
 import { CustomAlert } from '../../../components/common/CustomAlert';
 import { localNotificationService } from '../../../services/notifications/localNotificationService';
+import { useTheme } from '../../../theme/ThemeProvider';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
+const SUPPORT_EMAIL = 'ibehpromise30@gmail.com';
+const BUG_AREAS = ['App crashed', 'Wrong numbers', 'Looks off', 'Something else'];
 
 const FAQ_ITEMS = [
   { q: 'How does AI Form Check work?', a: 'The AI Form Check uses your camera to record a 5-second video of your movement. Our AI analyzes your joint alignment and posture, then gives you a form score and corrections.' },
@@ -39,28 +47,64 @@ export const SettingsScreen = () => {
 
   // ── Preferences state ─────────────────────────────
   const [pushEnabled, setPushEnabled] = useState(true);
-  const [darkTheme, setDarkTheme] = useState(false);
   const [units, setUnits] = useState<'metric' | 'imperial'>('metric');
+
+  // App-wide theme — the single source of truth for light/dark across every screen
+  const { colors: ios, scheme, setPreference } = useTheme();
+  const darkTheme = scheme === 'dark';
 
   // ── Modal visibility ──────────────────────────────
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showUnitsModal, setShowUnitsModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showBugModal, setShowBugModal] = useState(false);
+  const [bugArea, setBugArea] = useState(BUG_AREAS[0]);
+  const [bugText, setBugText] = useState('');
+  const [bugSent, setBugSent] = useState(false);
+
+  const handleSendBug = async () => {
+    if (bugText.trim().length < 5) {
+      CustomAlert.alert('Tell me a bit more', 'Describe what went wrong so the team can fix it.');
+      return;
+    }
+    const subject = 'Bug report: ' + bugArea;
+    const body = bugText.trim() + '\n\n---\nPlatform: ' + Platform.OS + '\nUser: ' + userId;
+    const mailto = 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    try {
+      if (Platform.OS === 'web') {
+        // A browser often has no mail app registered, so open a Gmail compose window instead.
+        const gmail = 'https://mail.google.com/mail/?view=cm&to=' + SUPPORT_EMAIL + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        (globalThis as any).open?.(gmail, '_blank');
+      } else {
+        await Linking.openURL(mailto);
+      }
+      setBugSent(true);
+    } catch (e) {
+      CustomAlert.alert('No mail app found', 'Please email ' + SUPPORT_EMAIL + ' and describe the bug.');
+    }
+  };
+
+  const closeBugModal = () => {
+    setShowBugModal(false);
+    setBugSent(false);
+    setBugText('');
+    setBugArea(BUG_AREAS[0]);
+  };
 
   // ── FAQ accordion ─────────────────────────────────
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   // Dynamic theme colors
   const colors = {
-    background: darkTheme ? '#0F172A' : '#F3F4F6',
-    cardBg: darkTheme ? '#1E293B' : '#FFFFFF',
-    text: darkTheme ? '#F8FAFC' : '#1F2937',
-    textSecondary: darkTheme ? '#94A3B8' : '#6B7280',
-    border: darkTheme ? '#334155' : '#F3F4F6',
-    separator: darkTheme ? '#334155' : '#F3F4F6',
-    inputBg: darkTheme ? '#0F172A' : '#F9FAFB',
-    inputBorder: darkTheme ? '#334155' : '#E5E7EB',
+    background: ios.groupedBackground,
+    cardBg: ios.secondaryGroupedBackground,
+    text: ios.label,
+    textSecondary: ios.secondaryLabel,
+    border: ios.separator,
+    separator: ios.separator,
+    inputBg: ios.secondaryBackground,
+    inputBorder: ios.opaqueSeparator,
   };
 
   // Load saved preferences and sync notification state when screen is focused
@@ -71,22 +115,20 @@ export const SettingsScreen = () => {
         try {
           const saved = await AsyncStorage.getItem(`user_prefs_${userId}`);
           let savedPushEnabled = true;
-          let savedDarkTheme = false;
           let savedUnits: 'metric' | 'imperial' = 'metric';
 
           if (saved) {
             const prefs = JSON.parse(saved);
             if (prefs.pushEnabled !== undefined) savedPushEnabled = prefs.pushEnabled;
-            if (prefs.darkTheme !== undefined) savedDarkTheme = prefs.darkTheme;
             if (prefs.units) savedUnits = prefs.units;
           }
 
           // Check actual OS permission status
-          const hasOSPermission = await localNotificationService.hasPermission();
+          // The web build has no OS notification permission; there the saved preference decides.
+          const hasOSPermission = Platform.OS === 'web' ? true : await localNotificationService.hasPermission();
 
           if (isMounted) {
             setPushEnabled(savedPushEnabled && hasOSPermission);
-            setDarkTheme(savedDarkTheme);
             setUnits(savedUnits);
           }
         } catch (e) { }
@@ -107,6 +149,12 @@ export const SettingsScreen = () => {
   };
 
   const handleTogglePush = async (val: boolean) => {
+    if (Platform.OS === 'web') {
+      setPushEnabled(val);
+      persistPrefs({ pushEnabled: val });
+      try { await savePreferences(userId, { notification_enabled: val }); } catch (_) { }
+      return;
+    }
     if (val) {
       const granted = await localNotificationService.requestPermissions();
       if (!granted) {
@@ -132,9 +180,8 @@ export const SettingsScreen = () => {
     try { await savePreferences(userId, { notification_enabled: val }); } catch (_) { }
   };
 
-  const handleToggleDark = async (val: boolean) => {
-    setDarkTheme(val);
-    persistPrefs({ darkTheme: val });
+  const handleToggleDark = (val: boolean) => {
+    setPreference(val ? 'dark' : 'light');
   };
 
   const handleSelectUnits = async (val: 'metric' | 'imperial') => {
@@ -145,7 +192,8 @@ export const SettingsScreen = () => {
   };
 
   const handleLogout = () => {
-    Alert.alert(
+    // CustomAlert (not RN's Alert) so the confirmation also shows on web, where Alert.alert does nothing.
+    CustomAlert.alert(
       'Log Out',
       'Are you sure you want to log out of your Fitrova account?',
       [
@@ -173,18 +221,21 @@ export const SettingsScreen = () => {
     onPress?: () => void,
     control?: React.ReactNode,
     isDestructive?: boolean
-  ) => (
-    <TouchableOpacity
+  ) => {
+    // Rows that only hold a control (a Switch) must not be a disabled button: on web a disabled
+    // <button> swallows the clicks meant for the Switch inside it.
+    const Wrapper: any = onPress ? TouchableOpacity : View;
+    const wrapperProps = onPress ? { accessibilityRole: 'button', onPress, activeOpacity: 0.7 } : {};
+    return (
+    <Wrapper
+      {...wrapperProps}
       style={[styles.settingRow, { backgroundColor: colors.cardBg }]}
-      onPress={onPress}
-      disabled={!onPress}
-      activeOpacity={0.7}
     >
       <View style={[
         styles.iconBox,
         isDestructive ? styles.iconBoxDestructive : (darkTheme && { backgroundColor: '#064E3B' })
       ]}>
-        <Ionicons name={icon} size={20} color={isDestructive ? '#EF4444' : '#34D399'} />
+        <Ionicons name={icon} size={20} color={isDestructive ? '#EF4444' : '#0B8A0B'} />
       </View>
       <Text style={[
         styles.settingTitle,
@@ -195,13 +246,14 @@ export const SettingsScreen = () => {
       <View style={styles.controlContainer}>
         {control !== undefined ? control : <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />}
       </View>
-    </TouchableOpacity>
-  );
+    </Wrapper>
+    );
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.background }]}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
@@ -210,13 +262,33 @@ export const SettingsScreen = () => {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
+        {/* Buffy introduces the page; she dozes off when notifications are switched off */}
+        <View style={styles.hero}>
+          <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Text style={styles.heroTitle}>Hi, I am Buffy</Text>
+            <Text style={styles.heroText}>
+              {pushEnabled ? 'Set things up your way and I will keep you on track.' : 'Notifications are off, so I will stay quiet. Turn them on whenever.'}
+            </Text>
+          </View>
+          <AnimatedMascot
+            key={pushEnabled ? 'on' : 'off'}
+            size={84}
+            mood={pushEnabled ? 'wave' : 'sleepy'}
+            label={pushEnabled ? 'Buffy waving' : 'Buffy asleep'}
+          />
+        </View>
+
         {/* ACCOUNT */}
         {renderSection('ACCOUNT')}
         <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
           {renderRow('person-outline', 'Edit Profile', () => navigation.navigate('EditProfile', { userId }))}
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
           {renderRow('shield-checkmark-outline', 'Unit Preferences', () => setShowUnitsModal(true), (
-            <Text style={[styles.valueText, { color: colors.textSecondary }]}>{units === 'metric' ? 'kg / cm' : 'lbs / ft'}</Text>
+            <View style={styles.valuePill}>
+              <Text style={styles.valuePillText}>{units === 'metric' ? 'kg / cm' : 'lbs / ft'}</Text>
+              <Ionicons name="chevron-forward" size={14} color="#0B8A0B" />
+            </View>
           ))}
         </View>
 
@@ -230,8 +302,8 @@ export const SettingsScreen = () => {
             <Switch
               value={pushEnabled}
               onValueChange={handleTogglePush}
-              trackColor={{ false: darkTheme ? '#334155' : '#E2E8F0', true: '#34D399' }}
-              thumbColor={Platform.OS === 'ios' ? '#FFFFFF' : pushEnabled ? '#10B981' : '#F8FAFC'}
+              trackColor={{ false: darkTheme ? '#334155' : '#E2E8F0', true: '#3DE83D' }}
+              thumbColor={Platform.OS === 'ios' ? '#FFFFFF' : pushEnabled ? '#17CC17' : '#F8FAFC'}
             />
           )}
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
@@ -242,8 +314,8 @@ export const SettingsScreen = () => {
             <Switch
               value={darkTheme}
               onValueChange={handleToggleDark}
-              trackColor={{ false: darkTheme ? '#334155' : '#E2E8F0', true: '#34D399' }}
-              thumbColor={Platform.OS === 'ios' ? '#FFFFFF' : darkTheme ? '#10B981' : '#F8FAFC'}
+              trackColor={{ false: darkTheme ? '#334155' : '#E2E8F0', true: '#3DE83D' }}
+              thumbColor={Platform.OS === 'ios' ? '#FFFFFF' : darkTheme ? '#17CC17' : '#F8FAFC'}
             />
           )}
         </View>
@@ -253,9 +325,7 @@ export const SettingsScreen = () => {
         <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
           {renderRow('help-buoy-outline', 'Help Center', () => setShowHelpModal(true))}
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
-          {renderRow('bug-outline', 'Report a Bug', () =>
-            Linking.openURL('mailto:ibehpromise30@gmail.com?subject=Bug%20Report&body=Describe%20the%20bug%20here...')
-          )}
+          {renderRow('bug-outline', 'Report a Bug', () => setShowBugModal(true))}
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
           {renderRow('document-text-outline', 'Terms of Service', () => setShowTermsModal(true))}
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
@@ -263,7 +333,7 @@ export const SettingsScreen = () => {
         </View>
 
         {/* LOGOUT */}
-        <View style={[styles.card, styles.logoutCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
+        <View style={[styles.card, styles.logoutCard, { backgroundColor: darkTheme ? '#3B1D1D' : '#FEF2F2' }]}>
           {renderRow('log-out-outline', 'Log Out', handleLogout, <View />, true)}
         </View>
         <Text style={[styles.versionText, { color: colors.textSecondary }]}>Fitrova v1.2.0 · Build 42</Text>
@@ -274,64 +344,136 @@ export const SettingsScreen = () => {
 
       {/* ── Units Modal ──────────────────────────────── */}
       <Modal visible={showUnitsModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowUnitsModal(false)}>
-        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.cardBg }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: 'transparent' }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Unit Preferences</Text>
-            <TouchableOpacity onPress={() => setShowUnitsModal(false)}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowUnitsModal(false)}>
               <Ionicons name="close" size={26} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.modalContent, { backgroundColor: colors.cardBg }]}>
-            <Text style={[styles.modalSubtext, { color: colors.textSecondary }]}>Choose how weight and height are displayed throughout the app.</Text>
+          <View style={[styles.modalContent, { backgroundColor: 'transparent', paddingTop: 4 }]}>
+            <View style={styles.unitsHero}>
+              <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+              <Text style={styles.unitsHeroText}>Pick what feels natural. I will show your weight and height this way everywhere.</Text>
+              <AnimatedMascot key={units} size={64} mood={units === 'metric' ? 'happy' : 'wave'} label="Buffy" />
+            </View>
             {[
-              { val: 'metric' as const, label: 'Metric', detail: 'Kilograms (kg) · Centimetres (cm)', icon: '🌍' },
-              { val: 'imperial' as const, label: 'Imperial', detail: 'Pounds (lbs) · Feet & Inches (ft)', icon: '🌎' },
-            ].map(opt => (
-              <TouchableOpacity
-                key={opt.val}
-                style={[styles.optionRow, { backgroundColor: darkTheme ? '#1E293B' : '#FAFAFA', borderColor: colors.inputBorder }, units === opt.val && styles.optionRowActive]}
-                onPress={() => handleSelectUnits(opt.val)}
-              >
-                <Text style={styles.optionFlag}>{opt.icon}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.optionLabel, { color: colors.text }, units === opt.val && styles.optionLabelActive]}>{opt.label}</Text>
-                  <Text style={[styles.optionDetail, { color: colors.textSecondary }]}>{opt.detail}</Text>
-                </View>
-                {units === opt.val && <Ionicons name="checkmark-circle" size={22} color="#10B981" />}
-              </TouchableOpacity>
-            ))}
+              { val: 'metric' as const, label: 'Metric', detail: 'Kilograms (kg) · Centimetres (cm)', icon: 'speedometer-outline' as const },
+              { val: 'imperial' as const, label: 'Imperial', detail: 'Pounds (lbs) · Feet & Inches (ft)', icon: 'resize-outline' as const },
+            ].map(opt => {
+              const active = units === opt.val;
+              return (
+                <TouchableOpacity accessibilityRole="button"
+                  key={opt.val}
+                  activeOpacity={0.85}
+                  style={[styles.optionRow, { backgroundColor: active ? '#1E2C26' : colors.cardBg }]}
+                  onPress={() => handleSelectUnits(opt.val)}
+                >
+                  <View style={[styles.optionIcon, active && { backgroundColor: 'rgba(23, 204, 23, 0.22)' }]}>
+                    <Ionicons name={opt.icon} size={22} color={active ? '#17CC17' : '#0B8A0B'} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.optionLabel, { color: active ? '#FFFFFF' : colors.text }]}>{opt.label}</Text>
+                    <Text style={[styles.optionDetail, { color: active ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>{opt.detail}</Text>
+                  </View>
+                  {active ? (
+                    <Ionicons name="checkmark-circle" size={24} color="#17CC17" />
+                  ) : (
+                    <View style={styles.optionRadio} />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </SafeAreaView>
       </Modal>
 
 
+      {/* ── Report a Bug Modal ───────────────────────── */}
+      <Modal visible={showBugModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeBugModal}>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: 'transparent' }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Report a Bug</Text>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={closeBugModal}>
+              <Ionicons name="close" size={26} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={[styles.modalContent, { paddingTop: 4 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.unitsHero}>
+              <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+              <Text style={styles.unitsHeroText}>
+                {bugSent ? 'Thank you! Your report is ready to send from your mail app. I will tell the team.' : 'Something broke? Tell me what happened and I will pass it to the team.'}
+              </Text>
+              <AnimatedMascot key={bugSent ? 'sent' : 'ask'} size={64} mood={bugSent ? 'happy' : 'thinking'} label="Buffy" />
+            </View>
+
+            <Text style={styles.bugLabel}>WHAT WENT WRONG?</Text>
+            <View style={styles.bugChips}>
+              {BUG_AREAS.map(area => (
+                <TouchableOpacity accessibilityRole="button" key={area} activeOpacity={0.8}
+                  style={[styles.bugChip, { backgroundColor: colors.cardBg }, bugArea === area && styles.bugChipActive]}
+                  onPress={() => setBugArea(area)}
+                >
+                  <Text style={[styles.bugChipText, { color: colors.textSecondary }, bugArea === area && { color: '#FFFFFF' }]}>{area}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.bugLabel}>TELL ME MORE</Text>
+            <TextInput
+              style={[styles.bugInput, { backgroundColor: colors.cardBg, color: colors.text }]}
+              placeholder="What were you doing, and what did you expect to happen?"
+              placeholderTextColor={colors.textSecondary}
+              value={bugText}
+              onChangeText={setBugText}
+              multiline
+              textAlignVertical="top"
+            />
+
+            <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} style={styles.bugSend} onPress={handleSendBug}>
+              <Text style={styles.bugSendText}>{bugSent ? 'Send again' : 'Send Report'}</Text>
+              <View style={styles.bugSendCircle}>
+                <Ionicons name="arrow-up" size={16} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+              </View>
+            </TouchableOpacity>
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+
       {/* ── Help Center / FAQ Modal ──────────────────── */}
       <Modal visible={showHelpModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowHelpModal(false)}>
-        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.cardBg }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: 'transparent' }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Help Center</Text>
-            <TouchableOpacity onPress={() => setShowHelpModal(false)}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowHelpModal(false)}>
               <Ionicons name="close" size={26} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.modalContent} style={{ backgroundColor: colors.cardBg }}>
-            <Text style={[styles.modalSubtext, { color: colors.textSecondary }]}>Frequently asked questions about Fitrova.</Text>
+          <ScrollView contentContainerStyle={[styles.modalContent, { paddingTop: 4 }]} style={{ backgroundColor: colors.background }} showsVerticalScrollIndicator={false}>
+            <View style={styles.unitsHero}>
+              <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+              <Text style={styles.unitsHeroText}>Got questions? Tap one below and I will explain. If I miss it, the team is a message away.</Text>
+              <AnimatedMascot size={64} mood="thinking" label="Buffy" />
+            </View>
 
             {FAQ_ITEMS.map((item, i) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={i}
-                style={[styles.faqItem, { backgroundColor: darkTheme ? '#1E293B' : '#F9FAFB', borderColor: colors.inputBorder }]}
+                style={[styles.faqItem, { backgroundColor: colors.cardBg }]}
                 onPress={() => setOpenFaq(openFaq === i ? null : i)}
                 activeOpacity={0.8}
               >
                 <View style={styles.faqQuestion}>
+                  <View style={[styles.faqNumber, openFaq === i && styles.faqNumberOpen]}>
+                    <Text style={[styles.faqNumberText, openFaq === i && { color: '#14141E' }]}>{i + 1}</Text>
+                  </View>
                   <Text style={[styles.faqQuestionText, { color: colors.text }]}>{item.q}</Text>
                   <Ionicons
                     name={openFaq === i ? 'chevron-up' : 'chevron-down'}
                     size={18}
-                    color={colors.textSecondary}
+                    color={openFaq === i ? '#17CC17' : colors.textSecondary}
                   />
                 </View>
                 {openFaq === i && (
@@ -340,17 +482,21 @@ export const SettingsScreen = () => {
               </TouchableOpacity>
             ))}
 
-            <View style={[styles.contactBox, { backgroundColor: darkTheme ? '#064E3B' : '#F0FDF4', borderColor: darkTheme ? '#065F46' : '#D1FAE5' }]}>
-              <Ionicons name="mail-outline" size={24} color="#10B981" />
+            <View style={styles.contactBox}>
+              <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.contactTitle, { color: colors.text }]}>Still need help?</Text>
-                <Text style={[styles.contactSub, { color: colors.textSecondary }]}>Our team is here to help you.</Text>
+                <Text style={styles.contactTitle}>Still need help?</Text>
+                <Text style={styles.contactSub}>Our team is here to help you.</Text>
               </View>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.contactBtn}
+                activeOpacity={0.85}
                 onPress={() => Linking.openURL('mailto:ibehpromise30@gmail.com')}
               >
                 <Text style={styles.contactBtnText}>Email Us</Text>
+                <View style={styles.contactBtnCircle}>
+                  <Ionicons name="arrow-up" size={14} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+                </View>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -359,15 +505,21 @@ export const SettingsScreen = () => {
 
       {/* ── Terms of Service Modal ──────────────────── */}
       <Modal visible={showTermsModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowTermsModal(false)}>
-        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.cardBg }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: 'transparent' }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Terms of Service</Text>
-            <TouchableOpacity onPress={() => setShowTermsModal(false)}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowTermsModal(false)}>
               <Ionicons name="close" size={26} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.termsModalContent} style={{ backgroundColor: colors.cardBg }}>
+          <ScrollView contentContainerStyle={styles.termsModalContent} style={{ backgroundColor: colors.background }} showsVerticalScrollIndicator={false}>
+            <View style={styles.unitsHero}>
+              <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+              <Text style={styles.unitsHeroText}>The small print, made short to scroll. The part about medical advice (section 3) matters most.</Text>
+              <AnimatedMascot size={64} mood="happy" label="Buffy" />
+            </View>
+            <View style={styles.legalCard}>
             <Text style={[styles.termsDate, { color: colors.textSecondary }]}>Last updated: June 12, 2026</Text>
             <Text style={[styles.termsBody, { color: colors.text }]}>
               Welcome to Fitrova! Please read these Terms of Service ("Terms") carefully before using the Fitrova mobile application and related services operated by us.
@@ -410,6 +562,7 @@ export const SettingsScreen = () => {
             <Text style={[styles.termsBody, { color: colors.textSecondary }]}>
               If you have any questions regarding these Terms, please contact our support team at ibehpromise30@gmail.com.
             </Text>
+            </View>
 
             <View style={{ height: 40 }} />
           </ScrollView>
@@ -418,15 +571,21 @@ export const SettingsScreen = () => {
 
       {/* ── Privacy Policy Modal ────────────────────── */}
       <Modal visible={showPrivacyModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowPrivacyModal(false)}>
-        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.cardBg }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: 'transparent' }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Privacy Policy</Text>
-            <TouchableOpacity onPress={() => setShowPrivacyModal(false)}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowPrivacyModal(false)}>
               <Ionicons name="close" size={26} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.termsModalContent} style={{ backgroundColor: colors.cardBg }}>
+          <ScrollView contentContainerStyle={styles.termsModalContent} style={{ backgroundColor: colors.background }} showsVerticalScrollIndicator={false}>
+            <View style={styles.unitsHero}>
+              <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+              <Text style={styles.unitsHeroText}>Your data is yours. Here is exactly what I collect, why, and how it is protected.</Text>
+              <AnimatedMascot size={64} mood="happy" label="Buffy" />
+            </View>
+            <View style={styles.legalCard}>
             <Text style={[styles.termsDate, { color: colors.textSecondary }]}>Last updated: June 12, 2026</Text>
             <Text style={[styles.termsBody, { color: colors.text }]}>
               At Fitrova, we value your trust. This Privacy Policy describes how we collect, use, and protect your personal information when you use our mobile application and backend services.
@@ -470,6 +629,7 @@ export const SettingsScreen = () => {
             <Text style={[styles.termsBody, { color: colors.textSecondary }]}>
               If you have any questions or feedback about our privacy practices, please contact us at ibehpromise30@gmail.com.
             </Text>
+            </View>
 
             <View style={{ height: 40 }} />
           </ScrollView>
@@ -505,51 +665,92 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingTop: 6,
     paddingBottom: 40,
   },
-  sectionTitle: {
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
+    paddingVertical: 16,
+    paddingLeft: 20,
+    paddingRight: 14,
+    marginBottom: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  heroTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  heroText: {
     fontSize: 13,
+    lineHeight: 19,
+    color: 'rgba(255,255,255,0.72)',
+  },
+  valuePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
+    borderRadius: 999,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 5,
+  },
+  valuePillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0B7A0B',
+  },
+  sectionTitle: {
+    fontSize: 12,
     fontWeight: '800',
     color: '#6B7280',
     letterSpacing: 1.2,
-    marginBottom: 8,
-    marginTop: 24,
+    marginBottom: 10,
+    marginTop: 26,
     marginLeft: 12,
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
     elevation: 2,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderWidth: 0,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     backgroundColor: '#FFFFFF',
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#ECFDF5',
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    marginRight: 14,
   },
   iconBoxDestructive: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
   },
   settingTitle: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
     color: '#1F2937',
   },
@@ -561,9 +762,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   separator: {
-    height: 1,
-    backgroundColor: '#F3F4F6',
-    marginLeft: 68,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#E5E7EB',
+    marginLeft: 70,
+    marginRight: 16,
   },
   valueText: {
     fontSize: 14,
@@ -597,7 +799,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F3F4F6',
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: '#1F2937',
   },
@@ -640,7 +842,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     height: 52,
     borderRadius: 14,
     justifyContent: 'center',
@@ -648,7 +850,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   saveBtnText: {
-    color: '#FFFFFF',
+    color: '#14141E',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -658,26 +860,61 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderRadius: 24,
     gap: 14,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  optionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionRadio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: '#D1D5DB',
+  },
+  unitsHero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
+    paddingVertical: 14,
+    paddingLeft: 20,
+    paddingRight: 12,
+    overflow: 'hidden',
+  },
+  unitsHeroText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: 'rgba(255,255,255,0.85)',
+    paddingRight: 8,
   },
   optionRowActive: {
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
     backgroundColor: '#F0FDF4',
   },
   optionFlag: {
     fontSize: 24,
   },
   optionLabel: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
     color: '#1F2937',
   },
   optionLabelActive: {
-    color: '#10B981',
+    color: '#097A09',
   },
   optionDetail: {
     fontSize: 12,
@@ -685,20 +922,104 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
+  // Report a bug
+  bugLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: '#6B7280',
+    marginLeft: 8,
+    marginTop: 6,
+  },
+  bugChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  bugChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  bugChipActive: {
+    backgroundColor: '#1E2C26',
+  },
+  bugChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bugInput: {
+    minHeight: 140,
+    borderRadius: 24,
+    padding: 18,
+    fontSize: 15,
+    lineHeight: 21,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+    ...({ outlineStyle: 'none', outlineWidth: 0 } as object),
+  },
+  bugSend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    height: 58,
+    paddingLeft: 26,
+    paddingRight: 7,
+    marginTop: 8,
+  },
+  bugSendText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#14141E',
+  },
+  bugSendCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   // FAQ
   faqItem: {
-    backgroundColor: '#F9FAFB',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   faqQuestion: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
+  },
+  faqNumber: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  faqNumberOpen: {
+    backgroundColor: '#17CC17',
+  },
+  faqNumberText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0B7A0B',
   },
   faqQuestionText: {
     flex: 1,
@@ -710,6 +1031,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#6B7280',
     lineHeight: 20,
+    paddingLeft: 42,
   },
 
   // Contact box
@@ -717,36 +1039,61 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#F0FDF4',
-    borderRadius: 16,
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
     padding: 16,
-    borderWidth: 1,
-    borderColor: '#D1FAE5',
+    paddingLeft: 20,
     marginTop: 8,
+    overflow: 'hidden',
   },
   contactTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1F2937',
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   contactSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: 'rgba(255,255,255,0.7)',
   },
   contactBtn: {
-    backgroundColor: '#10B981',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#17CC17',
+    paddingLeft: 14,
+    paddingRight: 4,
+    height: 38,
+    borderRadius: 999,
+  },
+  contactBtnCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   contactBtnText: {
-    color: '#FFFFFF',
+    color: '#14141E',
     fontSize: 13,
     fontWeight: '700',
   },
   // Terms & Privacy Modals
   termsModalContent: {
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingTop: 4,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  legalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   termsDate: {
     fontSize: 13,
@@ -754,14 +1101,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   termsHeading: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 20,
+    fontSize: 15,
+    fontWeight: '800',
+    marginTop: 18,
     marginBottom: 8,
   },
   termsBody: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 21,
     marginBottom: 12,
   },
   termsBullet: {

@@ -55,17 +55,17 @@ export const SubscriptionUpgradeModal: React.FC<SubscriptionUpgradeModalProps> =
         <View style={styles.modalContainer}>
           <View style={styles.card}>
             {/* Elegant Solid Emerald Top Accent */}
-            <View style={[styles.glowHeader, { backgroundColor: '#10B981' }]} />
+            <View style={[styles.glowHeader, { backgroundColor: '#17CC17' }]} />
 
             {/* Close Button */}
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
               <Ionicons name="close" size={18} color={theme.colors.gray[400]} />
             </TouchableOpacity>
 
             {/* Glowing Emerald Icon Badge */}
             <View style={styles.iconWrapper}>
-              <View style={[styles.iconBg, { backgroundColor: '#D1FAE5' }]}>
-                <Ionicons name="sparkles" size={24} color="#10B981" />
+              <View style={[styles.iconBg, { backgroundColor: '#D5FBD5' }]}>
+                <Ionicons name="sparkles" size={24} color="#17CC17" />
               </View>
             </View>
 
@@ -89,16 +89,16 @@ export const SubscriptionUpgradeModal: React.FC<SubscriptionUpgradeModalProps> =
                     ) : null}
                   </View>
                 </View>
-                <Text style={styles.tierDesc}>AI Coach, Unlimited Workouts, Recovery analysis & trends.</Text>
+                <Text style={styles.tierDesc}>Buffy, Unlimited Workouts, Recovery analysis & trends.</Text>
               </View>
 
               {/* Advanced Premium Tier */}
               <View style={[styles.pricingCard, styles.pricingCardActive]}>
-                <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(16, 185, 129, 0.04)' }]} />
+                <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(23, 204, 23, 0.04)' }]} />
 
                 <View style={styles.tierHeader}>
                   <View style={styles.titleWithBadge}>
-                    <Text style={[styles.tierTitle, { color: '#10B981' }]}>Advanced Premium</Text>
+                    <Text style={[styles.tierTitle, { color: theme.colors.primaryText }]}>Advanced Premium</Text>
                     <View style={styles.popularBadge}>
                       <Text style={styles.popularText}>BEST VALUE</Text>
                     </View>
@@ -117,16 +117,16 @@ export const SubscriptionUpgradeModal: React.FC<SubscriptionUpgradeModalProps> =
 
             {/* Action Buttons */}
             <View style={styles.actions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onUpgrade}
                 activeOpacity={0.9}
-                style={[styles.primaryBtn, { backgroundColor: '#10B981' }]}
+                style={[styles.primaryBtn, { backgroundColor: '#17CC17' }]}
               >
                 <Text style={styles.primaryBtnText}>Upgrade Now</Text>
                 <Ionicons name="arrow-forward-outline" size={14} color="#FFFFFF" />
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.secondaryBtn}
                 onPress={onClose}
                 activeOpacity={0.7}
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    backgroundColor: 'rgba(23, 204, 23, 0.08)',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: theme.spacing.xs,
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   premiumTag: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#10B981',
+    color: theme.colors.primaryText,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
     marginBottom: theme.spacing.xs,
@@ -251,11 +251,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pricingCardActive: {
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
     backgroundColor: '#FFFFFF',
   },
   popularBadge: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   discountText: {
     fontSize: 8.0,
-    color: '#059669', // Emerald green discount label
+    color: '#0FA80F', // Emerald green discount label
     fontWeight: '600',
     marginTop: 1,
   },

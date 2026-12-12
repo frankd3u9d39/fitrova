@@ -27,7 +27,7 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
   const iconColor = unlocked
     ? isDark
       ? '#FFFFFF'
-      : '#10B981'
+      : '#17CC17'
     : dark
       ? '#4B5563'
       : '#9CA3AF';
@@ -35,15 +35,15 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
     ? isDark
       ? '#FFFFFF'
       : dark
-        ? '#D1FAE5'
-        : '#065F46'
+        ? '#D5FBD5'
+        : '#0B5F0B'
     : dark
       ? '#94A3B8'
       : '#6B7280';
   const descriptionColor = unlocked 
     ? dark
-      ? '#A7F3D0'
-      : '#059669'
+      ? '#A8F5A8'
+      : '#0FA80F'
     : dark
       ? '#64748B'
       : '#9CA3AF';
@@ -52,7 +52,7 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
     <View
       style={[
         styles.container,
-        { backgroundColor: unlocked ? (dark && color === '#D1FAE5' ? '#064E3B' : color) : (dark ? '#1E293B' : '#E5E7EB') },
+        { backgroundColor: unlocked ? (dark && color === '#D5FBD5' ? '#064E3B' : color) : (dark ? '#1E293B' : '#E5E7EB') },
         size === 'small' && styles.containerSmall,
         size === 'large' && styles.containerLarge,
         style,

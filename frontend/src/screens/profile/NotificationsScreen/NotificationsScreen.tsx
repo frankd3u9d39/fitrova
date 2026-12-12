@@ -21,6 +21,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import { getAppUpdate } from '../../../services/api/systemService';
 import { CustomAlert } from '../../../components/common/CustomAlert';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 type NotificationsRouteProp = RouteProp<RootStackParamList, 'Notifications'>;
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -28,6 +30,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export const NotificationsScreen = () => {
   const route = useRoute<NotificationsRouteProp>();
   const navigation = useNavigation<NavigationProp>();
+  const { colors: ios } = useTheme();
   const userId = route.params?.userId || 1;
 
   const [loading, setLoading] = useState(true);
@@ -57,12 +60,12 @@ export const NotificationsScreen = () => {
   };
 
   const colors = {
-    background:    darkTheme ? '#0F172A' : theme.colors.background,
+    background:    darkTheme ? '#0F172A' : ios.groupedBackground,
     cardBg:        darkTheme ? '#1E293B' : theme.colors.surface,
     text:          darkTheme ? '#F8FAFC' : theme.colors.text,
     textSecondary: darkTheme ? '#94A3B8' : theme.colors.textSecondary,
     border:        darkTheme ? '#334155' : '#F3F4F6',
-    filterBg:      darkTheme ? '#1E293B' : '#F3F4F6',
+    filterBg:      darkTheme ? '#1E293B' : '#FFFFFF',
     emptyCircle:   darkTheme ? '#1E293B' : '#F3F4F6',
   };
 
@@ -220,9 +223,9 @@ export const NotificationsScreen = () => {
       default:
         return {
           icon: 'bulb',
-          iconColor: '#10B981',
-          bgColor: '#ECFDF5',
-          borderColor: '#A7F3D0',
+          iconColor: '#17CC17',
+          bgColor: '#EBFDEB',
+          borderColor: '#A8F5A8',
         };
     }
   };
@@ -237,12 +240,11 @@ export const NotificationsScreen = () => {
     });
 
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[
           styles.notificationCard,
           { backgroundColor: colors.cardBg },
           !item.is_read && styles.unreadCard,
-          { borderColor: styleConfig.borderColor },
         ]}
         onPress={() => handleNotificationPress(item)}
         activeOpacity={0.8}
@@ -274,15 +276,15 @@ export const NotificationsScreen = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
           style={[styles.backButton, { backgroundColor: colors.filterBg }]}
           onPress={() => navigation.goBack()}
         >
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>AI Advisor Inbox</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Buffy's Inbox</Text>
         {hasUnread ? (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.markAllButton, { backgroundColor: colors.filterBg }]}
             onPress={handleMarkAllRead}
           >
@@ -295,28 +297,28 @@ export const NotificationsScreen = () => {
 
       {/* Filter Tabs */}
       <View style={styles.filtersContainer}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.filterTab, { backgroundColor: colors.filterBg }, activeFilter === 'all' && styles.activeFilterTab]}
           onPress={() => setActiveFilter('all')}
         >
           <Text style={[styles.filterText, { color: colors.textSecondary }, activeFilter === 'all' && styles.activeFilterText]}>All</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.filterTab, { backgroundColor: colors.filterBg }, activeFilter === 'warning' && styles.activeFilterTab]}
           onPress={() => setActiveFilter('warning')}
         >
           <Text style={[styles.filterText, { color: colors.textSecondary }, activeFilter === 'warning' && styles.activeFilterText]}>Alerts</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.filterTab, { backgroundColor: colors.filterBg }, activeFilter === 'tip' && styles.activeFilterTab]}
           onPress={() => setActiveFilter('tip')}
         >
           <Text style={[styles.filterText, { color: colors.textSecondary }, activeFilter === 'tip' && styles.activeFilterText]}>Tips</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.filterTab, { backgroundColor: colors.filterBg }, activeFilter === 'achieve_motiv' && styles.activeFilterTab]}
           onPress={() => setActiveFilter('achieve_motiv')}
         >
@@ -327,7 +329,7 @@ export const NotificationsScreen = () => {
       {/* Main List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Fetching messages...</Text>
         </View>
       ) : filteredNotifications.length === 0 ? (
@@ -337,7 +339,7 @@ export const NotificationsScreen = () => {
           </View>
           <Text style={[styles.emptyText, { color: colors.text }]}>No notifications here</Text>
           <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
-            Your AI coach has no active logs in this category. Complete meals, weights, or workouts to trigger insights!
+            Buffy has no active logs in this category. Complete meals, weights, or workouts to trigger insights!
           </Text>
         </View>
       ) : (
@@ -388,20 +390,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    ...theme.typography.h3,
+    fontSize: 18,
     fontWeight: '800',
     color: theme.colors.text,
   },
   markAllButton: {
     paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     backgroundColor: '#F3F4F6',
   },
   markAllText: {
     fontSize: 12,
     fontWeight: '700',
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   filtersContainer: {
     flexDirection: 'row',
@@ -416,7 +418,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
   },
   activeFilterTab: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: '#1E2C26',
   },
   filterText: {
     fontSize: 12,
@@ -435,16 +437,15 @@ const styles = StyleSheet.create({
   notificationCard: {
     flexDirection: 'row',
     backgroundColor: theme.colors.surface,
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 24,
     padding: 16,
     marginBottom: 12,
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   unreadCard: {
     backgroundColor: '#FFFFFF',
@@ -455,7 +456,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 44,
     height: 44,
-    borderRadius: 16,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     marginLeft: 8,
   },
   loadingContainer: {
@@ -520,7 +521,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   emptyText: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '800',
     color: theme.colors.text,
   },

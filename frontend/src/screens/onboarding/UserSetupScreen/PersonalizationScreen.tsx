@@ -34,7 +34,7 @@ export const PersonalizationScreen = () => {
   const renderPill = (label: string, value: string, currentValue: string, setter: (val: string) => void) => {
     const isSelected = value === currentValue;
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.pill, isSelected && styles.pillSelected]}
         onPress={() => setter(value)}
       >
@@ -194,7 +194,7 @@ export const PersonalizationScreen = () => {
         <View style={styles.section}>
           <Text style={styles.label}>DO YOU HAVE EQUIPMENT?</Text>
           <View style={styles.equipmentRow}>
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={[styles.equipmentCard, !hasEquipment && styles.equipmentCardSelected]}
               onPress={() => setHasEquipment(false)}
             >
@@ -205,7 +205,7 @@ export const PersonalizationScreen = () => {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={[styles.equipmentCard, hasEquipment && styles.equipmentCardSelected]}
               onPress={() => setHasEquipment(true)}
             >
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   },
   progressStepName: {
     ...theme.typography.bodySmall,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontWeight: '600',
   },
   title: {

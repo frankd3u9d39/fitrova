@@ -10,7 +10,7 @@ import {
   Image,
   RefreshControl
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,6 +18,10 @@ import { RootStackParamList, MainTabParamList } from '../../../navigation/types'
 import { StatCard, AchievementCard, ActivityCard } from '../../../components/cards';
 import { getProfileStats, ProfileStats } from '../../../services/api/profileService';
 import { getAchievements, Achievement } from '../../../services/api/achievementService';
+import { useTheme } from '../../../theme/ThemeProvider';
+import { theme } from '../../../theme';
+import { AnimatedMascot, MascotMood } from '../../../components/common/AnimatedMascot';
+import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type ProfileRouteProp = RouteProp<MainTabParamList, 'Profile'>;
@@ -32,16 +36,17 @@ export const ProfileScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [darkTheme, setDarkTheme] = useState(false);
 
-  // Dynamic theme colors
+  // App-wide theme (driven by the Settings toggle) — same keys this screen already uses
+  const { colors: ios, scheme } = useTheme();
+  const darkTheme = scheme === 'dark';
   const colors = {
-    background: darkTheme ? '#0F172A' : '#F9FAFB', 
-    cardBg: darkTheme ? '#1E293B' : '#FFFFFF',     
-    text: darkTheme ? '#F8FAFC' : '#1F2937',       
-    textSecondary: darkTheme ? '#94A3B8' : '#6B7280', 
-    border: darkTheme ? '#334155' : '#F3F4F6',     
-    separator: darkTheme ? '#334155' : '#F3F4F6',
+    background: ios.groupedBackground,
+    cardBg: ios.secondaryGroupedBackground,
+    text: ios.label,
+    textSecondary: ios.secondaryLabel,
+    border: ios.separator,
+    separator: ios.separator,
   };
 
   useFocusEffect(
@@ -61,17 +66,6 @@ export const ProfileScreen = () => {
           }
 
           if (!isMounted) return;
-
-          // Load dark mode preference
-          try {
-            const saved = await AsyncStorage.getItem(`user_prefs_${userId}`);
-            if (saved) {
-              const prefs = JSON.parse(saved);
-              if (prefs.darkTheme !== undefined) {
-                setDarkTheme(prefs.darkTheme);
-              }
-            }
-          } catch (e) {}
         } catch (e) {
           console.error('Failed to get active session in ProfileScreen:', e);
         }
@@ -102,25 +96,26 @@ export const ProfileScreen = () => {
     }
   };
 
+  // Badge colours tuned for the dark hero card
   const getPlanStyle = (tier: string) => {
     switch (tier?.toLowerCase()) {
       case 'advanced_premium':
         return {
-          backgroundColor: '#ECFDF5',
-          color: '#10B981',
-          borderColor: '#A7F3D0'
+          backgroundColor: 'rgba(23, 204, 23, 0.2)',
+          color: '#5BF05B',
+          borderColor: 'rgba(91, 240, 91, 0.45)'
         };
       case 'premium':
         return {
-          backgroundColor: '#EFF6FF',
-          color: '#3B82F6',
-          borderColor: '#BFDBFE'
+          backgroundColor: 'rgba(96, 165, 250, 0.2)',
+          color: '#93C5FD',
+          borderColor: 'rgba(147, 197, 253, 0.45)'
         };
       default:
         return {
-          backgroundColor: '#F3F4F6',
-          color: '#6B7280',
-          borderColor: '#E5E7EB'
+          backgroundColor: 'rgba(255, 255, 255, 0.1)',
+          color: 'rgba(255, 255, 255, 0.75)',
+          borderColor: 'rgba(255, 255, 255, 0.25)'
         };
     }
   };
@@ -154,7 +149,7 @@ export const ProfileScreen = () => {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading profile...</Text>
         </View>
       </SafeAreaView>
@@ -167,13 +162,16 @@ export const ProfileScreen = () => {
         <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
           <Ionicons name="alert-circle" size={48} color="#EF4444" />
           <Text style={[styles.errorText, { color: colors.text }]}>{error || 'Unable to load profile'}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => loadProfileData()}>
+          <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={() => loadProfileData()}>
             <Text style={styles.retryButtonText}>Retry</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
   }
+
+  const heroFitness = Math.min(1, profileData.stats.total_workouts / 40);
+  const heroMood: MascotMood = heroFitness > 0.6 ? 'flex' : profileData.stats.streak > 0 ? 'happy' : 'idle';
 
   const stats = [
     { label: 'WORKOUTS', value: profileData.stats.total_workouts.toString() },
@@ -191,8 +189,8 @@ export const ProfileScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#10B981']}
-            tintColor="#10B981"
+            colors={['#17CC17']}
+            tintColor="#17CC17"
           />
         }
       >
@@ -200,7 +198,7 @@ export const ProfileScreen = () => {
         <View style={styles.header}>
           <View style={{ width: 40 }} />
           <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityLabel="Settings" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" 
             style={styles.settingsButton}
             onPress={() => navigation.navigate('Settings', { userId })}
           >
@@ -208,54 +206,65 @@ export const ProfileScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Profile Info */}
-        <View style={styles.profileSection}>
-          <View style={styles.avatarContainer}>
-            <View style={[styles.avatar, darkTheme && { backgroundColor: '#1E293B', borderColor: '#10B981' }]}>
-              {profileData.user.profile_picture ? (
-                <Image
-                  source={{ uri: profileData.user.profile_picture }}
-                  style={styles.avatarImage}
-                />
-              ) : (
-                <Text style={styles.avatarText}>
-                  {((profileData.user.first_name?.[0] || '') + (profileData.user.last_name?.[0] || '')).toUpperCase() || 'U'}
-                </Text>
-              )}
+        {/* Profile hero: dark card with the mascot, whose build reflects how many workouts the user has done */}
+        <View style={styles.hero}>
+          <ArcBackdrop radius={28} variant="layers" cx={290} cy={70} />
+          <View style={styles.heroTop}>
+            <View style={styles.avatarContainer}>
+              <View style={styles.avatar}>
+                {profileData.user.profile_picture ? (
+                  <Image
+                    source={{ uri: profileData.user.profile_picture }}
+                    style={styles.avatarImage}
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {((profileData.user.first_name?.[0] || '') + (profileData.user.last_name?.[0] || '')).toUpperCase() || 'U'}
+                  </Text>
+                )}
+              </View>
+              <TouchableOpacity accessibilityLabel="Edit" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
+                style={styles.editBadge}
+                onPress={() => navigation.navigate('EditProfile', { userId })}
+              >
+                <Ionicons name="pencil" size={14} color="#14141E" />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity 
-              style={[styles.editBadge, darkTheme && { borderColor: '#0F172A' }]}
-              onPress={() => navigation.navigate('EditProfile', { userId })}
-            >
-              <Ionicons name="pencil" size={16} color="#FFFFFF" />
-            </TouchableOpacity>
+            <AnimatedMascot
+              key={heroMood}
+              size={92}
+              mood={heroMood}
+              fitness={heroFitness}
+              label={`Buffy. ${profileData.stats.total_workouts} workouts completed.`}
+              style={{ marginRight: -4 }}
+            />
           </View>
-          <Text style={[styles.userName, { color: colors.text }]}>{profileData.user.first_name} {profileData.user.last_name}</Text>
-          
+
+          <Text style={styles.userName}>{profileData.user.first_name} {profileData.user.last_name}</Text>
+
           <View style={[
-            styles.planBadge, 
-            { 
+            styles.planBadge,
+            {
               backgroundColor: getPlanStyle(profileData.user.subscription_tier).backgroundColor,
-              borderColor: getPlanStyle(profileData.user.subscription_tier).borderColor 
+              borderColor: getPlanStyle(profileData.user.subscription_tier).borderColor
             }
           ]}>
-            <Ionicons 
-              name={profileData.user.subscription_tier?.toLowerCase().includes('premium') ? 'star' : 'star-outline'} 
-              size={12} 
-              color={getPlanStyle(profileData.user.subscription_tier).color} 
+            <Ionicons
+              name={profileData.user.subscription_tier?.toLowerCase().includes('premium') ? 'star' : 'star-outline'}
+              size={12}
+              color={getPlanStyle(profileData.user.subscription_tier).color}
               style={{ marginRight: 4 }}
             />
             <Text style={[
-              styles.planText, 
+              styles.planText,
               { color: getPlanStyle(profileData.user.subscription_tier).color }
             ]}>
               {getPlanLabel(profileData.user.subscription_tier)}
             </Text>
           </View>
 
-          <Text style={[styles.userMotto, { color: colors.textSecondary }]}>{profileData.user.motto}</Text>
+          <Text style={styles.userMotto}>{profileData.user.motto}</Text>
         </View>
-
         {/* Stats */}
         <View style={styles.statsContainer}>
           {stats.map((stat, index) => (
@@ -275,8 +284,11 @@ export const ProfileScreen = () => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Achievements</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Achievements')}>
-              <Text style={styles.viewAllText}>VIEW ALL</Text>
+            <TouchableOpacity accessibilityRole="button" activeOpacity={0.8} style={styles.viewAllPill} onPress={() => navigation.navigate('Achievements')}>
+              <Text style={styles.viewAllText}>View all</Text>
+              <View style={styles.viewAllArrow}>
+                <Feather name="arrow-up-right" size={14} color="#FFFFFF" />
+              </View>
             </TouchableOpacity>
           </View>
           <View style={styles.achievementsContainer}>
@@ -302,14 +314,18 @@ export const ProfileScreen = () => {
           <View style={[styles.recordsCard, darkTheme && { backgroundColor: '#1E293B' }]}>
             <View style={styles.recordsHeader}>
               <Text style={[styles.recordsTitle, darkTheme && { color: '#F8FAFC' }]}>Personal Records</Text>
-              <Ionicons name="trophy" size={32} color={darkTheme ? '#10B981' : '#374151'} />
+              <Ionicons name="trophy" size={28} color="#5BF05B" />
             </View>
             <View style={styles.recordsGrid}>
               {profileData.personal_records.map((record, index) => (
                 <View key={index} style={[styles.recordItem, darkTheme && { backgroundColor: '#334155' }]}>
-                  <Text style={[styles.recordLabel, darkTheme && { color: '#34D399' }]}>{record.exercise_name.toUpperCase()}</Text>
-                  <Text style={[styles.recordValue, darkTheme && { color: '#F8FAFC' }]}>
-                    {record.max_weight}<Text style={[styles.recordUnit, darkTheme && { color: '#94A3B8' }]}>kg</Text>
+                  <Text style={[styles.recordLabel, darkTheme && { color: '#3DE83D' }]}>{record.exercise_name.toUpperCase()}</Text>
+                  <Text
+                    style={[styles.recordValue, darkTheme && { color: '#F8FAFC' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {Number(record.max_weight)}<Text style={[styles.recordUnit, darkTheme && { color: '#94A3B8' }]}> kg</Text>
                   </Text>
                 </View>
               ))}
@@ -373,7 +389,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
@@ -382,7 +398,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: '#14141E',
   },
   emptyText: {
     fontSize: 14,
@@ -419,59 +435,71 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'flex-end',
   },
-  profileSection: {
-    alignItems: 'center',
-    marginBottom: 24,
-    paddingHorizontal: 20,
+  hero: {
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
+    marginHorizontal: 20,
+    marginBottom: 20,
+    paddingHorizontal: 22,
+    paddingTop: 20,
+    paddingBottom: 22,
+    alignItems: 'flex-start',
+    ...theme.shadows.sm,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    alignSelf: 'stretch',
+    marginBottom: 14,
   },
   avatarContainer: {
     position: 'relative',
-    marginBottom: 16,
   },
   avatar: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: '#D1FAE5',
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: '#D5FBD5',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 4,
-    borderColor: '#10B981',
+    borderWidth: 3,
+    borderColor: '#17CC17',
     overflow: 'hidden',
   },
   avatarText: {
     fontSize: 36,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#17CC17',
     letterSpacing: 0.5,
   },
   avatarImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 60,
+    borderRadius: 46,
   },
   editBadge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#10B981',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#17CC17',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: '#F9FAFB',
+    borderColor: '#1E2C26',
   },
   userName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1F2937',
-    marginBottom: 4,
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 6,
   },
   userMotto: {
-    fontSize: 14,
-    color: '#6B7280',
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.65)',
   },
   statsContainer: {
     flexDirection: 'row',
@@ -490,15 +518,32 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
     color: '#1F2937',
   },
+  viewAllPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
+    borderRadius: 999,
+    paddingLeft: 14,
+    paddingRight: 4,
+    paddingVertical: 4,
+  },
   viewAllText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#10B981',
-    letterSpacing: 0.5,
+    color: '#0B7A0B',
+  },
+  viewAllArrow: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   achievementsContainer: {
     flexDirection: 'row',
@@ -508,7 +553,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recordsCard: {
-    backgroundColor: '#1F2937',
+    backgroundColor: '#1E2C26',
     borderRadius: 24,
     padding: 24,
     marginHorizontal: 20,
@@ -521,7 +566,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   recordsTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -531,19 +576,19 @@ const styles = StyleSheet.create({
   },
   recordItem: {
     flex: 1,
-    backgroundColor: '#374151',
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
     borderRadius: 16,
     padding: 16,
   },
   recordLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#10B981',
+    color: '#17CC17',
     letterSpacing: 0.5,
     marginBottom: 8,
   },
   recordValue: {
-    fontSize: 32,
+    fontSize: 26,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
@@ -565,8 +610,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
-    marginTop: 4,
-    marginBottom: 8,
+    marginTop: 2,
+    marginBottom: 10,
   },
   planText: {
     fontSize: 10,

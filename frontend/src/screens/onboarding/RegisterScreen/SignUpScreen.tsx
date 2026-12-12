@@ -6,7 +6,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { Button } from '../../../components/buttons/Button';
 import { Input } from '../../../components/inputs/Input';
-import { HeaderLogo } from '../../../components/common/HeaderLogo';
+import { StrugglingLifter } from '../../../components/common/StrugglingLifter';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../theme';
 import { endpoints } from '../../../services/api/apiClient';
@@ -171,11 +171,10 @@ export const SignUpScreen = () => {
             <View style={[styles.progressDot, step >= 3 && styles.progressDotActive]} />
           </View>
 
-          {/* Header */}
-          <View style={styles.header}>
-            <HeaderLogo />
-          </View>
-          
+          {/* Mascot strains under a very heavy dumbbell while you sign up */}
+
+          <StrugglingLifter size={104} style={{ alignSelf: 'center', marginTop: 18, marginBottom: 4 }} />
+
           <Text style={styles.title}>{getTitle()}</Text>
 
           {/* Form */}
@@ -257,7 +256,7 @@ export const SignUpScreen = () => {
           {/* Footer */}
           <View style={styles.footerContainer}>
             <Text style={styles.footerText}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Login')}>
               <Text style={styles.footerLink}>Log in</Text>
             </TouchableOpacity>
           </View>
@@ -269,7 +268,7 @@ export const SignUpScreen = () => {
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Terms of Service</Text>
-            <TouchableOpacity onPress={() => setShowTermsModal(false)}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowTermsModal(false)}>
               <Ionicons name="close" size={26} color="#6B7280" />
             </TouchableOpacity>
           </View>
@@ -328,7 +327,7 @@ export const SignUpScreen = () => {
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Privacy Policy</Text>
-            <TouchableOpacity onPress={() => setShowPrivacyModal(false)}>
+            <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowPrivacyModal(false)}>
               <Ionicons name="close" size={26} color="#6B7280" />
             </TouchableOpacity>
           </View>
@@ -440,11 +439,17 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center', // sit in the middle of the screen instead of hugging the top
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.xxxl,
     paddingBottom: theme.spacing.xxxl,
   },
   progressContainer: {
+    position: 'absolute', // pinned to the top while the rest of the content is centred
+    top: theme.spacing.lg,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -485,7 +490,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   termsLink: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontWeight: '600',
   },
   dividerContainer: {
@@ -518,7 +523,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     ...theme.typography.bodySmall,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontWeight: '700',
   },
   googleModalOverlay: {
@@ -633,7 +638,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   googleButtonPrimary: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
   },
   googleButtonSecondary: {
     borderWidth: 1,

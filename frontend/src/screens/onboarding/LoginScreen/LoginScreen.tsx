@@ -1,13 +1,13 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomAlert } from '../../../components/common/CustomAlert';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet,  KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Alert, Modal, TextInput, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { Button } from '../../../components/buttons/Button';
 import { Input } from '../../../components/inputs/Input';
-import { HeaderLogo } from '../../../components/common/HeaderLogo';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../theme';
 import { endpoints } from '../../../services/api/apiClient';
@@ -21,6 +21,13 @@ export const LoginScreen = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  // Greets you with a wave when the screen opens, then settles down
+  const [greeting, setGreeting] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setGreeting(false), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  const mascotMood = isLoading ? 'thinking' : greeting ? 'wave' : 'idle';
 
 
 
@@ -123,11 +130,15 @@ export const LoginScreen = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <HeaderLogo />
-          </View>
-          
+          {/* Mascot watches over the form and "thinks" while we log you in */}
+          <AnimatedMascot
+            key={mascotMood}
+            size={84}
+            mood={mascotMood}
+            decorative
+            style={{ alignSelf: 'center', marginBottom: 8 }}
+          />
+
           <Text style={styles.title}>Welcome Back</Text>
 
           {/* Form */}
@@ -149,7 +160,7 @@ export const LoginScreen = () => {
               onChangeText={setPassword}
             />
 
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={styles.forgotPassword}
               onPress={() => navigation.navigate('ForgotPassword')}
             >
@@ -169,7 +180,7 @@ export const LoginScreen = () => {
           {/* Footer */}
           <View style={styles.footerContainer}>
             <Text style={styles.footerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('SignUp')}>
               <Text style={styles.footerLink}>Sign up</Text>
             </TouchableOpacity>
           </View>
@@ -246,7 +257,7 @@ const styles = StyleSheet.create({
   },
   forgotPasswordText: {
     ...theme.typography.bodySmall,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontWeight: '600',
   },
   loginButton: {
@@ -283,7 +294,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     ...theme.typography.bodySmall,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontWeight: '700',
   },
   googleModalOverlay: {
@@ -398,7 +409,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   googleButtonPrimary: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
   },
   googleButtonSecondary: {
     borderWidth: 1,

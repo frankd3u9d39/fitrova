@@ -26,7 +26,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       styles.container, 
       dark && { backgroundColor: '#1E293B' },
       highlighted && styles.highlighted, 
-      highlighted && dark && { backgroundColor: '#064E3B', borderColor: '#10B981' },
+      highlighted && dark && { backgroundColor: '#064E3B', borderColor: '#17CC17' },
       style
     ]}>
       <Text style={[styles.label, dark && { color: '#94A3B8' }]}>{label}</Text>
@@ -40,7 +40,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         </Text>
         {unit && <Text style={[styles.unit, dark && { color: '#94A3B8' }]}>{unit}</Text>}
         {icon && (
-          <Ionicons name={icon as any} size={20} color="#10B981" />
+          <Ionicons name={icon as any} size={20} color="#17CC17" />
         )}
       </View>
     </View>
@@ -61,9 +61,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   highlighted: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#D5FBD5',
     borderWidth: 2,
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
   },
   label: {
     fontSize: 10,

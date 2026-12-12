@@ -159,7 +159,8 @@ export const DynamicTabBar = ({ state, descriptors, navigation }: BottomTabBarPr
               key={route.key}
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel}
+              accessibilityLabel={options.tabBarAccessibilityLabel || (typeof options.title === 'string' ? options.title : route.name)}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               testID={(options as any).tabBarTestID}
               onPress={onPress}
               style={styles.tabButton}
@@ -178,7 +179,7 @@ export const DynamicTabBar = ({ state, descriptors, navigation }: BottomTabBarPr
                 <Ionicons
                   name={getIconName(route.name, isFocused)}
                   size={24}
-                  color={isFocused ? '#FFFFFF' : '#9CA3AF'}
+                  color={isFocused ? '#14141E' : '#9CA3AF'}
                 />
               </Animated.View>
             </TouchableOpacity>
@@ -240,9 +241,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     zIndex: 1,
-    shadowColor: '#10B981',
+    shadowColor: '#17CC17',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 8,

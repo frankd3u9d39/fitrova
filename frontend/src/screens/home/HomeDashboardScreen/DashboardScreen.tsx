@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView, Platform, Alert, ImageBackground, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import { theme } from '../../../theme';
 import { useRoute, RouteProp, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MainTabParamList } from '../../../navigation/types';
@@ -10,8 +10,12 @@ import { getDashboardData, DashboardData, logWeight, joinChallenge } from '../..
 import { notificationService, Notification } from '../../../services/api/notificationService';
 import { AICoachModal } from '../../../components/common/AICoachModal';
 import LottieView from 'lottie-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { localNotificationService } from '../../../services/notifications/localNotificationService';
 import { useTheme } from '../../../theme/ThemeProvider';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { MascotThoughtPrompt } from '../../../components/common/MascotThoughtPrompt';
+import { WeightTrendChart } from '../../../components/charts/WeightTrendChart';
 
 type DashboardRouteProp = RouteProp<MainTabParamList, 'Home'>;
 
@@ -34,6 +38,47 @@ export const DashboardScreen = () => {
   const [showAIModal, setShowAIModal] = useState(false);
   const [showAIPromptModal, setShowAIPromptModal] = useState(false);
 
+  // The Calories-card mascot walks off to the right while the weight prompt's mascot is out, then walks back
+  const cardMascotX = useRef(new Animated.Value(0)).current;
+  const cardMascotHop = useRef(new Animated.Value(0)).current;
+  const cardMascotStride = useRef(new Animated.Value(0)).current;
+  const [cardMascotWalking, setCardMascotWalking] = useState(false);
+  const firstPromptRender = useRef(true);
+  useEffect(() => {
+    if (firstPromptRender.current) {
+      firstPromptRender.current = false;
+      return;
+    }
+    let cancelled = false;
+    const gait = Animated.parallel([
+      Animated.loop(Animated.sequence([
+        Animated.timing(cardMascotStride, { toValue: 1, duration: 230, useNativeDriver: false }),
+        Animated.timing(cardMascotStride, { toValue: 0, duration: 230, useNativeDriver: false }),
+      ])),
+      Animated.loop(Animated.sequence([
+        Animated.timing(cardMascotHop, { toValue: -3, duration: 115, useNativeDriver: false }),
+        Animated.timing(cardMascotHop, { toValue: 0, duration: 115, useNativeDriver: false }),
+      ])),
+    ]);
+    const walkTo = (toValue: number, delay: number) => {
+      setTimeout(() => {
+        if (cancelled) return;
+        setCardMascotWalking(true);
+        gait.start();
+        Animated.timing(cardMascotX, { toValue, duration: 1000, useNativeDriver: false }).start(() => {
+          gait.stop();
+          cardMascotStride.setValue(0);
+          cardMascotHop.setValue(0);
+          if (!cancelled) setCardMascotWalking(false);
+        });
+      }, delay);
+    };
+    if (showAIPromptModal) walkTo(190, 0);
+    else walkTo(0, 1300); // wait for the prompt mascot to leave first
+    return () => {
+      cancelled = true;
+    };
+  }, [showAIPromptModal]);
   // Get userId from route params or use default, then update dynamically from AsyncStorage session
   const [userId, setUserId] = useState<number>(route.params?.userId || 1);
 
@@ -235,7 +280,7 @@ export const DashboardScreen = () => {
                 first_name: firstName || 'You',
                 last_name: lastName || '',
                 initials: myInitial,
-                color: '#10B981',
+                color: '#17CC17',
                 is_me: true
               });
               if (updatedParticipants.length > 3) {
@@ -277,7 +322,7 @@ export const DashboardScreen = () => {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={{ marginTop: 16, color: colors.textSecondary, fontWeight: '600', fontSize: 16 }}>Loading...</Text>
         </View>
       </SafeAreaView>
@@ -297,7 +342,7 @@ export const DashboardScreen = () => {
           <Text style={[styles.errorText, { color: colors.textSecondary, fontWeight: '600', fontSize: 16 }]}>
             {error || 'No dashboard data available.'}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => loadDashboardData()}
             style={{ marginTop: 16, paddingHorizontal: 24, paddingVertical: 12, backgroundColor: theme.colors.primary, borderRadius: 12 }}
           >
@@ -315,6 +360,22 @@ export const DashboardScreen = () => {
   const healthScore = dashboardData.health_score;
   const caloriesConsumed = dashboardData.calories.consumed;
   const caloriesGoal = dashboardData.calories.goal;
+
+  const healthTier = healthScore >= 85 ? 'Excellent' : healthScore >= 70 ? 'Good shape' : healthScore >= 50 ? 'Fair' : 'Needs work';
+  const healthTip =
+    healthScore >= 85
+      ? 'Amazing consistency. Keep the streak going!'
+      : healthScore >= 70
+      ? 'Log a meal and finish a workout to climb higher.'
+      : 'Small steps count: log today’s meals and move a little.';
+
+  // Mascot physique: burning BURN_TARGET kcal in a day gives it full muscles.
+  const BURN_TARGET = 500;
+  const burnedToday = Math.max(0, dashboardData.calories.burned ?? 0);
+  const fitness = Math.min(1, burnedToday / BURN_TARGET);
+  const mascotMood = fitness < 0.2 ? 'sleepy' : fitness < 0.6 ? 'idle' : 'flex';
+  const mascotTier =
+    fitness < 0.2 ? 'Warming up' : fitness < 0.45 ? 'Getting fit' : fitness < 0.8 ? 'Getting strong' : 'Beast mode';
   const currentWeight = dashboardData.weight.current || 0;
   const weightHistory = dashboardData.weight.history;
   const todayWorkout = dashboardData.today_workout;
@@ -322,16 +383,26 @@ export const DashboardScreen = () => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Soft green backdrop: a gentle gradient plus two faint glows behind the header and mid-page (light mode) */}
+      {!darkTheme && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <LinearGradient
+            colors={['#D9F5DC', '#EEF6F0', '#EEF6F0']}
+            locations={[0, 0.38, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.bgGlowTop} />
+          <View style={styles.bgGlowMid} />
+        </View>
+      )}
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
         {/* Header Section */}
         <View style={styles.header}>
-          <View style={styles.headerTextContainer}>
-            <Text style={[styles.greeting, { color: colors.text }]}>{getGreeting()},<Text style={styles.nameHighlight}>{firstName}</Text></Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{"Ready to crush your goals today?"}</Text>
-          </View>
+          <View style={styles.headerTop}>
+          <Text style={[styles.greetPlain, { color: colors.textSecondary }]}>{getGreeting()}</Text>
           <View style={styles.headerRight}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.bellButton, { backgroundColor: ios.fill }]}
               onPress={() => navigation.navigate('Notifications', { userId })}
               activeOpacity={0.6}
@@ -356,6 +427,24 @@ export const DashboardScreen = () => {
               )}
             </View>
           </View>
+          </View>
+
+          {/* Big athletic name with a skewed highlight bar, like a gym poster */}
+          <View style={styles.heroNameWrap}>
+            <View style={styles.heroNameBar} />
+            <Text style={[styles.heroName, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+              {(firstName || 'Athlete').toUpperCase()}
+            </Text>
+          </View>
+
+          <View style={styles.heroTagRow}>
+            <View style={styles.heroSlashes}>
+              <View style={styles.heroSlash} />
+              <View style={styles.heroSlash} />
+              <View style={styles.heroSlash} />
+            </View>
+            <Text style={[styles.heroTag, { color: colors.textSecondary }]}>READY TO CRUSH YOUR GOALS TODAY?</Text>
+          </View>
         </View>
 
         {/* Stats Row */}
@@ -376,127 +465,167 @@ export const DashboardScreen = () => {
                 <Text style={[styles.scoreSubtext, { color: colors.textSecondary }]}>Out of 100</Text>
               </View>
             </View>
+
+            {/* Fills the lower half of the card: where you stand, how far to a perfect score, and what to do next */}
+            <View style={styles.scoreFooter}>
+              <View style={styles.scoreTrack} accessibilityRole="progressbar" accessibilityLabel={`Health score ${healthScore} out of 100`}>
+                <View style={[styles.scoreFill, { width: `${Math.max(4, Math.min(100, healthScore))}%` }]} />
+              </View>
+              <View style={styles.scoreFooterRow}>
+                <View style={styles.scorePill}>
+                  <Text style={styles.scorePillText}>{healthTier}</Text>
+                </View>
+                <Text style={[styles.scoreToGo, { color: colors.textSecondary }]}>
+                  {healthScore >= 100 ? 'Perfect!' : `${100 - healthScore} to go`}
+                </Text>
+              </View>
+              <Text style={[styles.scoreTip, { color: colors.textSecondary }]}>{healthTip}</Text>
+            </View>
           </View>
 
           {/* Calories Card */}
-          <View style={[styles.statCard, styles.caloriesCard, { backgroundColor: colors.cardBg }]}>
-            <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>CALORIES</Text>
+          <View style={[styles.statCard, styles.caloriesCard, { backgroundColor: '#1E2C26' }]}>
+            <Text style={[styles.cardTitle, { color: 'rgba(255, 255, 255, 0.7)' }]}>CALORIES</Text>
             <View style={styles.caloriesContent}>
-              <View style={styles.fireIconContainer}>
-                <LottieView
-                  source={require('../../../../assets/animations/fire.json')}
-                  autoPlay
-                  loop
-                  style={{ width: 28, height: 28 }}
+              {/* The mascot's physique grows with today's burned calories: slim and tired -> fit -> flexing muscles */}
+              <Animated.View style={{ transform: [{ translateX: cardMascotX }, { translateY: cardMascotHop }] }}>
+                <AnimatedMascot
+                  key={mascotMood + (cardMascotWalking ? 'w' : '')}
+                  size={92}
+                  mood={cardMascotWalking ? 'happy' : mascotMood}
+                  fitness={fitness}
+                  stride={cardMascotWalking ? cardMascotStride : undefined}
+                  label={`Buffy, ${mascotTier}. ${burnedToday} of ${BURN_TARGET} calories burned today.`}
+                  style={{ marginBottom: 2 }}
                 />
-              </View>
-              <Text style={[styles.calorieValue, { color: colors.text }]}>{caloriesConsumed.toLocaleString()}</Text>
-              <Text style={[styles.calorieTarget, { color: colors.textSecondary }]}>/ {caloriesGoal.toLocaleString()}</Text>
+              </Animated.View>
+              <Text style={styles.mascotTier}>{mascotTier}</Text>
+              <Text style={[styles.calorieValue, { color: '#FFFFFF' }]}>{caloriesConsumed.toLocaleString()}</Text>
+              <Text style={[styles.calorieTarget, { color: 'rgba(255, 255, 255, 0.65)' }]}>/ {caloriesGoal.toLocaleString()}</Text>
             </View>
           </View>
 
         </View>
 
         {/* Today's Workout Hero */}
-        <View style={styles.workoutCard}>
-          <LottieView
-            source={require('../../../../assets/animations/burpee_exercise.json')}
-            autoPlay
-            loop
-            style={[
-              StyleSheet.absoluteFillObject,
-              { opacity: 0.85, borderRadius: theme.borderRadius.xl }
-            ]}
-          />
-          <View style={styles.workoutCardOverlay}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={todayWorkout ? `Today's workout: ${todayWorkout.name}, ${todayWorkout.duration} minutes. Open workouts.` : 'No workout scheduled. Open workouts.'}
+          activeOpacity={0.9}
+          style={styles.workoutCard}
+          onPress={() => navigation.navigate('Workout', { userId })}
+        >
+          {/* Text on the left, animation on the right: nothing sits on top of the figure any more */}
+          <View style={styles.workoutText}>
             <Text style={styles.workoutSubtitle}>TODAY'S WORKOUT</Text>
             {todayWorkout ? (
               <>
-                <Text style={styles.workoutTitle}>{todayWorkout.name}</Text>
-                <View style={styles.durationBadge}>
-                  <Ionicons name="time-outline" size={12} color="#fff" />
-                  <Text style={styles.durationText}> {todayWorkout.duration} min</Text>
+                <Text style={styles.workoutTitle} numberOfLines={2}>{todayWorkout.name}</Text>
+                <View style={styles.workoutMetaRow}>
+                  <View style={styles.durationBadge}>
+                    <Ionicons name="time-outline" size={13} color="#fff" />
+                    <Text style={styles.durationText}> {todayWorkout.duration} min</Text>
+                  </View>
+                </View>
+                {/* Dark glossy pill with the arrow in a white circle */}
+                <View style={styles.startPill}>
+                  <Text style={styles.startPillText} numberOfLines={1}>Start Now</Text>
+                  <View style={styles.startPillArrow}>
+                    <Feather name="arrow-up-right" size={18} color="#FFFFFF" />
+                  </View>
                 </View>
               </>
             ) : (
-              <Text style={styles.workoutTitle}>No workout{'\n'}scheduled</Text>
+              <Text style={styles.workoutTitle}>No workout scheduled</Text>
             )}
           </View>
-        </View>
-
-        {/* Weight Trend */}
-        <View style={styles.trendSection}>
-          <View style={styles.trendHeader}>
-            <Text style={[styles.trendTitle, { color: colors.textSecondary }]}>WEIGHT TREND</Text>
-            <View>
-              <Text style={[styles.trendValue, { color: colors.text }]}>
-                {currentWeight > 0 ? currentWeight.toFixed(1) : '--'}
-                <Text style={[styles.trendUnit, { color: colors.textSecondary }]}> kg</Text>
-              </Text>
-            </View>
+          <View style={styles.workoutArt}>
+            <View style={styles.workoutGlow} />
+            <LottieView
+              source={require('../../../../assets/animations/burpee_exercise.json')}
+              autoPlay
+              loop
+              style={styles.workoutLottie}
+            />
           </View>
+        </TouchableOpacity>
 
-          <View style={[styles.chartContainer, { backgroundColor: colors.cardBg }]}>
-            <View style={styles.chartBars}>
-              {(() => {
-                const last7Days = [];
-                const today = new Date();
-                for (let i = 6; i >= 0; i--) {
-                  const date = new Date(today);
-                  date.setDate(date.getDate() - i);
-                  const year = date.getFullYear();
-                  const month = String(date.getMonth() + 1).padStart(2, '0');
-                  const day = String(date.getDate()).padStart(2, '0');
-                  const dateStr = `${year}-${month}-${day}`;
-                  const entry = weightHistory.find(w => w.recorded_date === dateStr);
-                  last7Days.push({
-                    date: dateStr,
-                    dayName: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][date.getDay()],
-                    weight: entry ? Number(entry.weight) : null,
-                    isToday: i === 0,
-                  });
-                }
-                const weights = last7Days.filter(d => d.weight !== null).map(d => d.weight!);
-                const maxWeight = weights.length > 0 ? Math.max(...weights) : 100;
-                const minWeight = weights.length > 0 ? Math.min(...weights) : 90;
-                const range = maxWeight - minWeight || 5;
-                return last7Days.map((day, index) => {
-                  const h = day.weight
-                    ? ((day.weight - minWeight) / range) * 70 + 30
-                    : 15;
-                  return (
-                    <View key={index} style={styles.barWrapper}>
-                      <View style={styles.barContainer}>
-                        <View style={[
-                          styles.barFill,
-                          { backgroundColor: colors.border },
-                          day.isToday && styles.barFillActive,
-                          !day.weight && { backgroundColor: colors.barEmpty },
-                          { height: `${h}%` }
-                        ]} />
-                      </View>
-                      <Text style={[styles.chartLabel, { color: colors.textSecondary }, day.isToday && styles.chartLabelActive]}>{day.dayName}</Text>
+        {/* Weight Trend: a smooth line chart card, like a phone health app */}
+        {(() => {
+          const days: { label: string; weight: number | null; isToday: boolean }[] = [];
+          const today = new Date();
+          for (let i = 6; i >= 0; i--) {
+            const date = new Date(today);
+            date.setDate(date.getDate() - i);
+            const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            const entry = weightHistory.find((w) => w.recorded_date === dateStr);
+            days.push({
+              label: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][date.getDay()],
+              weight: entry ? Number(entry.weight) : null,
+              isToday: i === 0,
+            });
+          }
+          const logged = days.filter((d) => d.weight !== null) as { weight: number }[];
+          const delta = logged.length >= 2 ? logged[logged.length - 1].weight - logged[0].weight : null;
+          const target = dashboardData.weight.target;
+          const towardGoal = delta === null ? true : target ? (target < currentWeight ? delta <= 0 : delta >= 0) : true;
+          return (
+            <View style={[styles.weightCard, { backgroundColor: colors.cardBg }]}>
+              <View style={styles.weightTop}>
+                <View>
+                  <Text style={[styles.weightTitle, { color: colors.textSecondary }]}>Weight</Text>
+                  <Text style={[styles.weightValue, { color: colors.text }]}>
+                    {currentWeight > 0 ? currentWeight.toFixed(1) : '--'}
+                    <Text style={[styles.weightUnit, { color: colors.textSecondary }]}> kg</Text>
+                  </Text>
+                  {delta !== null && (
+                    <View style={[styles.deltaChip, { backgroundColor: towardGoal ? theme.colors.primaryAlpha : ios.fill }]}>
+                      <Ionicons name={delta <= 0 ? 'trending-down' : 'trending-up'} size={13} color={towardGoal ? theme.colors.primaryText : colors.textSecondary} />
+                      <Text style={[styles.deltaText, { color: towardGoal ? theme.colors.primaryText : colors.textSecondary }]}>
+                        {Math.abs(delta).toFixed(1)} kg this week
+                      </Text>
                     </View>
-                  );
-                });
-              })()}
-            </View>
-          </View>
-        </View>
+                  )}
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Log your weight"
+                  activeOpacity={0.85}
+                  style={styles.logWeightBtn}
+                  onPress={() => setShowWeightModal(true)}
+                >
+                  <Ionicons name="add" size={18} color={theme.colors.onPrimary} />
+                  <Text style={styles.logWeightText}>Log</Text>
+                </TouchableOpacity>
+              </View>
 
-        {/* Personalized AI Challenges Section */}
+              <WeightTrendChart points={days} target={target} labelColor={colors.textSecondary} gridColor={colors.border} />
+
+              <View style={styles.weightFooter}>
+                <Text style={[styles.weightFooterText, { color: colors.textSecondary }]}>
+                  {logged.length === 0 ? 'Tap Log to add today’s weight' : `${logged.length} weigh-in${logged.length > 1 ? 's' : ''} in the last 7 days`}
+                </Text>
+                {target ? (
+                  <Text style={[styles.weightFooterText, { color: theme.colors.primaryText, fontWeight: '700' }]}>Goal {target.toFixed(1)} kg</Text>
+                ) : null}
+              </View>
+            </View>
+          );
+        })()}
+
+{/* Personalized AI Challenges Section */}
         <View style={styles.challengesSection}>
           <View style={styles.challengesHeader}>
-            <Text style={[styles.challengesSectionTitle, { color: colors.textSecondary }]}>PERSONALIZED AI CHALLENGES</Text>
+            <Text style={[styles.challengesSectionTitle, { color: colors.text }]}>Challenges for you</Text>
             <View style={styles.gemmaBadge}>
               <Ionicons name="sparkles" size={12} color={theme.colors.primary} />
-              <Text style={styles.gemmaBadgeText}>Fitrova AI</Text>
+              <Text style={styles.gemmaBadgeText}>Buffy</Text>
             </View>
           </View>
 
           {dashboardData.challenges && dashboardData.challenges.length > 0 ? (
             dashboardData.challenges.map((challenge) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={challenge.key}
                 activeOpacity={0.9}
                 onPress={() => {
@@ -517,19 +646,22 @@ export const DashboardScreen = () => {
                     );
                   }
                 }}
-                style={[styles.challengeCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}
+                style={[styles.challengeCard, { backgroundColor: colors.cardBg }]}
               >
                 <View style={styles.challengeCardHeader}>
                   <View style={styles.challengeMeta}>
                     <Text style={[styles.challengeDifficulty, {
-                      color: challenge.difficulty === 'Advanced' ? '#EF4444' : challenge.difficulty === 'Intermediate' ? '#F59E0B' : '#10B981',
-                      backgroundColor: challenge.difficulty === 'Advanced' ? 'rgba(239, 68, 68, 0.1)' : challenge.difficulty === 'Intermediate' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.1)'
+                      color: challenge.difficulty === 'Advanced' ? '#EF4444' : challenge.difficulty === 'Intermediate' ? '#F59E0B' : '#17CC17',
+                      backgroundColor: challenge.difficulty === 'Advanced' ? 'rgba(239, 68, 68, 0.1)' : challenge.difficulty === 'Intermediate' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(23, 204, 23, 0.1)'
                     }]}>
                       {challenge.difficulty}
                     </Text>
-                    <Text style={[styles.challengeDuration, { color: colors.textSecondary }]}>⏱ {challenge.duration}</Text>
+                    <View style={styles.challengeDurationRow}>
+                      <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
+                      <Text style={[styles.challengeDuration, { color: colors.textSecondary }]}>{challenge.duration}</Text>
+                    </View>
                   </View>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[
                       styles.challengeJoinBtn,
                       challenge.joined && styles.challengeJoinedBtn,
@@ -542,9 +674,14 @@ export const DashboardScreen = () => {
                     {joiningChallengeKey === challenge.key ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
-                      <Text style={[styles.challengeJoinBtnText, challenge.joined && styles.challengeJoinedBtnText]}>
-                        {challenge.joined ? 'Joined' : 'Join'}
-                      </Text>
+                      <View style={styles.challengeJoinInner}>
+                        <Text style={[styles.challengeJoinBtnText, challenge.joined && styles.challengeJoinedBtnText]}>
+                          {challenge.joined ? 'Joined' : 'Join'}
+                        </Text>
+                        <View style={[styles.challengeJoinCircle, challenge.joined && styles.challengeJoinedCircle]}>
+                          <Feather name={challenge.joined ? 'check' : 'arrow-up-right'} size={14} color="#FFFFFF" />
+                        </View>
+                      </View>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -611,7 +748,7 @@ export const DashboardScreen = () => {
             <SafeAreaView style={[styles.weightModalContainer, { backgroundColor: colors.cardBg }]}>
               <View style={[styles.weightModalHeader, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.weightModalTitle, { color: colors.text }]}>Log Today's Weight</Text>
-                <TouchableOpacity onPress={() => setShowWeightModal(false)}>
+                <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setShowWeightModal(false)}>
                   <Ionicons name="close" size={26} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
@@ -630,7 +767,7 @@ export const DashboardScreen = () => {
                   />
                   <Text style={[styles.weightInputUnit, { color: colors.textSecondary }]}>kg</Text>
                 </View>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.weightSaveBtn, loggingWeight && { opacity: 0.6 }]}
                   onPress={handleLogWeight}
                   disabled={loggingWeight}
@@ -649,57 +786,27 @@ export const DashboardScreen = () => {
           onDismiss={handleDismissAIModal}
         />
 
-        {/* AI Prompt Modal for Weight Update */}
-        <Modal
-          transparent
-          visible={showAIPromptModal}
-          animationType="fade"
-          onRequestClose={handleDismissPrompt}
-        >
-          <View style={styles.promptOverlay}>
-            <View style={[styles.promptCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-              {/* Premium Icon Badge */}
-              <View style={[styles.promptIconWrapper, { backgroundColor: darkTheme ? 'rgba(16, 185, 129, 0.1)' : '#ECFDF5', borderColor: darkTheme ? '#059669' : '#A7F3D0' }]}>
-                <Ionicons name="sparkles" size={32} color="#10B981" />
-              </View>
-
-              {/* Content Container */}
-              <View style={styles.promptContent}>
-                <Text style={[styles.promptTag, { color: '#10B981' }]}>AI ENGINE ACCURACY</Text>
-                <Text style={[styles.promptTitle, { color: colors.text }]}>Optimize AI Performance</Text>
-                <Text style={[styles.promptBodyText, { color: colors.textSecondary }]}>
-                  Have you checked your weight recently? Keeping your weight log up-to-date helps our smart engine generate highly accurate workout plans and balance parameters.
-                </Text>
-              </View>
-
-              {/* Action Buttons */}
-              <View style={styles.promptActions}>
-                <TouchableOpacity
-                  style={styles.promptPrimaryBtn}
-                  onPress={() => {
-                    setShowAIPromptModal(false);
-                    setShowWeightModal(true);
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.promptPrimaryBtnText}>Log Weight Now</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.promptSecondaryBtn, { borderColor: colors.border }]}
-                  onPress={handleDismissPrompt}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.promptSecondaryBtnText, { color: colors.textSecondary }]}>Maybe Later</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
 
       </ScrollView>
 
+      <MascotThoughtPrompt
+        visible={showAIPromptModal}
+        enterDelay={900}
+        tag="AI ENGINE ACCURACY"
+        title="Optimize AI Performance"
+        message="Have you checked your weight recently? Keeping your log up to date helps me build more accurate workout plans for you."
+        primaryLabel="Log Weight Now"
+        secondaryLabel="Maybe Later"
+        onPrimary={() => {
+          setShowAIPromptModal(false);
+          setShowWeightModal(true);
+        }}
+        onSecondary={handleDismissPrompt}
+        cardBg={colors.cardBg}
+        textColor={colors.text}
+        mutedColor={colors.textSecondary}
+        borderColor={colors.border}
+      />
       {showSuccessAnimation && (
         <View style={styles.animationOverlay}>
           <View style={[styles.animationCard, { backgroundColor: colors.cardBg }]}>
@@ -750,15 +857,64 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.xl,
-
+    paddingBottom: 140, // clear the floating tab bar so the last card is never hidden behind it
   },
   header: {
+    marginBottom: theme.spacing.xl,
+    marginTop: theme.spacing.md,
+  },
+  headerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: theme.spacing.xl,
-    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.md,
+  },
+  greetPlain: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  heroNameWrap: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    paddingHorizontal: 4,
+  },
+  heroNameBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 4,
+    height: 12,
+    backgroundColor: 'rgba(23, 204, 23, 0.4)',
+    transform: [{ skewX: '-14deg' }],
+  },
+  heroName: {
+    fontSize: 36,
+    lineHeight: 40,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1,
+  },
+  heroTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: theme.spacing.sm,
+  },
+  heroSlashes: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  heroSlash: {
+    width: 5,
+    height: 14,
+    backgroundColor: theme.colors.primary,
+    transform: [{ skewX: '-20deg' }],
+  },
+  heroTag: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.1,
   },
   headerTextContainer: {
     flex: 1,
@@ -768,7 +924,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 26,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EBFDEB',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2.5,
@@ -796,7 +952,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   nameHighlight: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText, // darker green: the bright brand green is too faint on a light background
   },
   subtitle: {
     fontFamily: 'System',
@@ -826,6 +982,7 @@ const styles = StyleSheet.create({
   },
   caloriesCard: {
     flex: 0.8,
+    overflow: 'hidden', // the mascot walks out past the card edge
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -876,6 +1033,113 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: theme.spacing.md,
   },
+  bgGlowTop: {
+    position: 'absolute',
+    top: -90,
+    right: -80,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
+  },
+  bgGlowMid: {
+    position: 'absolute',
+    top: 520,
+    left: -120,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(23, 204, 23, 0.08)',
+  },
+  weightCard: {
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.xl,
+    ...theme.shadows.sm,
+  },
+  weightTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: theme.spacing.md,
+  },
+  weightTitle: { fontSize: 13, fontWeight: '600' },
+  weightValue: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, marginTop: 2 },
+  weightUnit: { fontSize: 15, fontWeight: '600' },
+  deltaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    marginTop: 6,
+  },
+  deltaText: { fontSize: 12, fontWeight: '700' },
+  logWeightBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: theme.colors.primary,
+    paddingLeft: 10,
+    paddingRight: 14,
+    height: 38,
+    borderRadius: 19,
+  },
+  logWeightText: { fontSize: 14, fontWeight: '700', color: theme.colors.onPrimary },
+  weightFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.sm,
+  },
+  weightFooterText: { fontSize: 12 },
+  scoreFooter: {
+    marginTop: theme.spacing.lg,
+  },
+  scoreTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(23, 204, 23, 0.15)',
+    overflow: 'hidden',
+  },
+  scoreFill: {
+    height: '100%',
+    borderRadius: 4,
+    backgroundColor: theme.colors.primary,
+  },
+  scoreFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+  },
+  scorePill: {
+    backgroundColor: theme.colors.primaryAlpha,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  scorePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: theme.colors.primaryText,
+  },
+  scoreToGo: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  scoreTip: {
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: theme.spacing.sm,
+  },
+  mascotTier: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: theme.colors.primaryLight, // light green reads well on the dark card
+    marginBottom: theme.spacing.xs,
+  },
   fireIconContainer: {
     width: 40,
     height: 40,
@@ -895,12 +1159,74 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   workoutCard: {
-    height: 160,
+    minHeight: 168,
     backgroundColor: '#1E2C26', // Dark green slate
     borderRadius: theme.borderRadius.xl,
     marginBottom: theme.spacing.xl,
     overflow: 'hidden',
-    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: theme.spacing.lg,
+  },
+  workoutText: {
+    flex: 1,
+    paddingVertical: theme.spacing.lg,
+    paddingRight: theme.spacing.sm,
+  },
+  workoutArt: {
+    width: 150,
+    height: 168,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  workoutGlow: {
+    position: 'absolute',
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: 'rgba(23, 204, 23, 0.16)',
+  },
+  workoutLottie: {
+    width: 150,
+    height: 150,
+  },
+  workoutMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  startPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingLeft: 16,
+    paddingRight: 5,
+    paddingVertical: 5,
+    gap: 10,
+    borderRadius: 999,
+    backgroundColor: theme.colors.primary, // the mascot's green
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    shadowColor: theme.colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  startPillText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: theme.colors.onPrimary, // dark text: white on this green is hard to read
+  },
+  startPillArrow: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: theme.colors.onPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   workoutCardOverlay: {
     flex: 1,
@@ -922,12 +1248,9 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.sm,
   },
   durationBadge: {
-    position: 'absolute',
-    bottom: theme.spacing.lg,
-    right: theme.spacing.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 6,
     borderRadius: theme.borderRadius.full,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1032,7 +1355,7 @@ const styles = StyleSheet.create({
   deltaDown: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#10B981',
+    color: '#17CC17',
   },
   deltaFlat: {
     fontSize: 12,
@@ -1103,7 +1426,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   weightSaveBtnText: {
-    color: '#FFFFFF',
+    color: '#14141E',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -1234,7 +1557,7 @@ const styles = StyleSheet.create({
   promptPrimaryBtn: {
     height: 52,
     borderRadius: 16,
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1242,7 +1565,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   promptPrimaryBtnText: {
-    color: '#FFFFFF',
+    color: '#14141E',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -1270,15 +1593,15 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   challengesSectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
   gemmaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    backgroundColor: 'rgba(23, 204, 23, 0.1)',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1291,9 +1614,29 @@ const styles = StyleSheet.create({
   challengeCard: {
     borderRadius: theme.borderRadius.xl,
     padding: theme.spacing.lg,
-    borderWidth: 1,
     marginBottom: theme.spacing.md,
-    ...theme.shadows.md,
+    ...theme.shadows.sm, // same soft lift as the weight card, no outline
+  },
+  challengeDurationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  challengeJoinInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  challengeJoinCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: theme.colors.onPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  challengeJoinedCircle: {
+    backgroundColor: theme.colors.primary,
   },
   challengeCardHeader: {
     flexDirection: 'row',
@@ -1309,10 +1652,12 @@ const styles = StyleSheet.create({
   challengeDifficulty: {
     fontSize: 10,
     fontWeight: '800',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   challengeDuration: {
     fontSize: 11,
@@ -1320,34 +1665,35 @@ const styles = StyleSheet.create({
   },
   challengeJoinBtn: {
     backgroundColor: theme.colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: theme.borderRadius.lg,
-    minWidth: 70,
+    paddingLeft: 16,
+    paddingRight: 4,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   challengeJoinedBtn: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryAlpha,
+    borderWidth: 0,
   },
   challengeJoinBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    color: theme.colors.onPrimary,
+    fontSize: 14,
     fontWeight: '700',
   },
   challengeJoinedBtnText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   challengeTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
+    letterSpacing: -0.2,
+    marginTop: 4,
     marginBottom: 4,
   },
   challengeDescription: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     marginBottom: theme.spacing.md,
   },
   challengeFooter: {
@@ -1441,7 +1787,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+    backgroundColor: 'rgba(23, 204, 23, 0.05)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,

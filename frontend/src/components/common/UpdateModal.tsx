@@ -128,13 +128,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ userId }) => {
 
           <View style={styles.buttonContainer}>
             {/* Update Now Button */}
-            <TouchableOpacity style={styles.updateButton} onPress={handleUpdate} activeOpacity={0.8}>
+            <TouchableOpacity accessibilityRole="button" style={styles.updateButton} onPress={handleUpdate} activeOpacity={0.8}>
               <Text style={styles.updateButtonText}>Update Now</Text>
             </TouchableOpacity>
 
             {/* Later Button (Only if force_update is false OR if we are in development mode to bypass lockout) */}
             {(!updateInfo.force_update || __DEV__) && (
-              <TouchableOpacity style={styles.laterButton} onPress={handleDismiss} activeOpacity={0.8}>
+              <TouchableOpacity accessibilityRole="button" style={styles.laterButton} onPress={handleDismiss} activeOpacity={0.8}>
                 <Text style={styles.laterButtonText}>Later</Text>
               </TouchableOpacity>
             )}
@@ -172,12 +172,12 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)', // transparent emerald green circle
+    backgroundColor: 'rgba(23, 204, 23, 0.15)', // transparent emerald green circle
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: theme.spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: 'rgba(23, 204, 23, 0.3)',
   },
   badgeText: {
     fontSize: 32,
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   versionLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: theme.colors.primary,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    color: theme.colors.primaryText,
+    backgroundColor: 'rgba(23, 204, 23, 0.1)',
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xxs,
     borderRadius: theme.borderRadius.full,

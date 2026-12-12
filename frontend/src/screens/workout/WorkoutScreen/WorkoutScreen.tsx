@@ -12,16 +12,20 @@ import {
   ImageBackground,
   Animated
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import { getWorkoutRecommendations, completeWorkout, WorkoutRecommendation, generateWorkoutDetails } from '../../../services/api/workoutService';
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList, MainTabParamList } from '../../../navigation/types';
 import { notificationService, Notification } from '../../../services/api/notificationService';
 import { AICoachModal } from '../../../components/common/AICoachModal';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { theme } from '../../../theme';
+import { useTheme } from '../../../theme/ThemeProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import LottieView from 'lottie-react-native';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { StrugglingLifter } from '../../../components/common/StrugglingLifter';
 
 // Module-level cache to persist data across tab switches (unmounts/mounts)
 let sessionWorkoutCache: WorkoutRecommendation | null = null;
@@ -47,16 +51,17 @@ export const WorkoutScreen = () => {
   // Notification states
   const [latestNotification, setLatestNotification] = useState<Notification | null>(null);
   const [showAIModal, setShowAIModal] = useState(false);
-  const [darkTheme, setDarkTheme] = useState(false);
 
-  // Dynamic theme colors
+  // App-wide theme (driven by the Settings toggle) — same keys this screen already uses
+  const { colors: ios, scheme } = useTheme();
+  const darkTheme = scheme === 'dark';
   const colors = {
-    background: darkTheme ? '#0F172A' : '#F9FAFB', 
-    cardBg: darkTheme ? '#1E293B' : '#FFFFFF',     
-    text: darkTheme ? '#F8FAFC' : '#1F2937',       
-    textSecondary: darkTheme ? '#94A3B8' : '#6B7280', 
-    border: darkTheme ? '#334155' : '#F3F4F6',     
-    separator: darkTheme ? '#334155' : '#F3F4F6',
+    background: ios.groupedBackground,
+    cardBg: ios.secondaryGroupedBackground,
+    text: ios.label,
+    textSecondary: ios.secondaryLabel,
+    border: ios.separator,
+    separator: ios.separator,
   };
 
   useFocusEffect(
@@ -76,17 +81,6 @@ export const WorkoutScreen = () => {
           }
 
           if (!isMounted) return;
-
-          // Load dark mode preference
-          try {
-            const saved = await AsyncStorage.getItem(`user_prefs_${userId}`);
-            if (saved) {
-              const prefs = JSON.parse(saved);
-              if (prefs.darkTheme !== undefined) {
-                setDarkTheme(prefs.darkTheme);
-              }
-            }
-          } catch (e) {}
         } catch (e) {
           console.error('Failed to get active session in WorkoutScreen:', e);
         }
@@ -290,12 +284,7 @@ export const WorkoutScreen = () => {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-          <LottieView
-            source={require('../../../../assets/animations/workout_character.json')}
-            autoPlay
-            loop
-            style={{ width: 120, height: 120 }}
-          />
+          <StrugglingLifter size={120} style={{ alignSelf: 'center' }} />
           
           <View style={styles.loadingStepsContainer}>
             {loadingSteps.map((step, index) => (
@@ -347,7 +336,7 @@ export const WorkoutScreen = () => {
         <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
           <Ionicons name="alert-circle" size={48} color="#EF4444" />
           <Text style={[styles.errorText, { color: colors.textSecondary }]}>{error || 'Unable to load workout data'}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => loadWorkoutData(true)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={() => loadWorkoutData(true)}>
             <Text style={styles.retryButtonText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -386,12 +375,6 @@ export const WorkoutScreen = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* Header Status */}
-        <View style={styles.statusContainer}>
-          <View style={[styles.recoveryBadge, darkTheme && { backgroundColor: '#064E3B' }]}>
-            <Ionicons name="flash" size={14} color="#10B981" />
-            <Text style={styles.recoveryText}>Ready • Recovery {workoutData.recovery_score}%</Text>
-          </View>
-        </View>
 
         {workoutData.todays_workout ? (
           <ImageBackground 
@@ -400,50 +383,65 @@ export const WorkoutScreen = () => {
             imageStyle={{ borderRadius: 24 }}
           >
             <View style={styles.programCardOverlay}>
-              <View style={styles.programImageContainer}>
-                <View style={styles.programImage}>
-                  <Ionicons name="barbell" size={80} color="#10B981" />
+              <View pointerEvents="none" style={styles.programMascot}>
+                <AnimatedMascot size={120} mood="wave" decorative />
+              </View>
+              <View style={styles.programTopRow}>
+                <View style={styles.programLabelChip}>
+                  <Text style={styles.programLabel}>TODAY'S PROGRAM</Text>
+                </View>
+                <View style={styles.programIconCircle}>
+                  <Ionicons name="barbell" size={24} color={theme.colors.primaryLight} />
                 </View>
               </View>
-              <Text style={styles.programLabel}>TODAY'S PROGRAM</Text>
               <Text style={styles.programTitle}>{workoutData.todays_workout.name}</Text>
               <View style={styles.programDetails}>
                 <View style={styles.programDetailItem}>
-                  <Ionicons name="fitness-outline" size={18} color="#10B981" />
+                  <Ionicons name="fitness-outline" size={16} color={theme.colors.primaryLight} />
                   <Text style={styles.programDetailText}>
                     {workoutData.todays_workout.exercises_count} exercises
                   </Text>
                 </View>
                 <View style={styles.programDetailItem}>
-                  <Ionicons name="time-outline" size={18} color="#10B981" />
+                  <Ionicons name="time-outline" size={16} color={theme.colors.primaryLight} />
                   <Text style={styles.programDetailText}>
                     ~{workoutData.todays_workout.duration} mins
                   </Text>
                 </View>
               </View>
-              <TouchableOpacity style={styles.startButton} onPress={handleStartWorkout}>
-                <Text style={styles.startButtonText}>START WORKOUT</Text>
-                <Ionicons name="play" size={20} color="#FFFFFF" />
+              <TouchableOpacity accessibilityRole="button" style={styles.startButton} onPress={handleStartWorkout}>
+                <Text style={styles.startButtonText}>Start Workout</Text>
+                <View style={styles.startButtonArrow}>
+                  <Feather name="arrow-up-right" size={18} color="#FFFFFF" />
+                </View>
               </TouchableOpacity>
             </View>
           </ImageBackground>
         ) : (
           <View style={[styles.restDayCard, darkTheme && { backgroundColor: '#1E293B' }]}>
-            <Ionicons name="bed-outline" size={60} color="#10B981" />
+            <Ionicons name="bed-outline" size={60} color="#17CC17" />
             <Text style={[styles.restDayTitle, darkTheme && { color: '#F8FAFC' }]}>Rest Day</Text>
             <Text style={[styles.restDayText, { color: colors.textSecondary }]}>Recovery is just as important as training</Text>
           </View>
         )}
 
         {/* Weekly Goal */}
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={[styles.weeklyGoalCard, darkTheme && { backgroundColor: '#1E293B' }]}
           onPress={() => navigation.navigate('Schedule' as any)}
         >
           <View style={styles.weeklyGoalHeader}>
-            <Text style={[styles.weeklyGoalLabel, { color: colors.textSecondary }]}>WEEKLY GOAL</Text>
+            <View>
+              <Text style={[styles.weeklyGoalLabel, { color: colors.textSecondary }]}>WEEKLY GOAL</Text>
+              <Text style={[styles.weeklyGoalSub, { color: colors.textSecondary }]}>
+                {Math.max(0, workoutData.weekly_progress.goal - workoutData.weekly_progress.completed) === 0
+                  ? 'Goal smashed this week'
+                  : `${workoutData.weekly_progress.goal - workoutData.weekly_progress.completed} more to hit your goal`}
+              </Text>
+            </View>
             <Text style={[styles.weeklyGoalProgress, { color: colors.text }]}>
-              {workoutData.weekly_progress.completed}/{workoutData.weekly_progress.goal}
+              {workoutData.weekly_progress.completed}
+              <Text style={styles.weeklyGoalTotal}>/{workoutData.weekly_progress.goal}</Text>
             </Text>
           </View>
           <View style={[styles.progressBarContainer, darkTheme && { backgroundColor: '#334155' }]}>
@@ -459,20 +457,20 @@ export const WorkoutScreen = () => {
         {/* AI Tools */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="sparkles" size={20} color="#10B981" />
+            <Ionicons name="sparkles" size={20} color="#17CC17" />
             <Text style={[styles.sectionTitle, { color: colors.text }]}>AI Tools</Text>
           </View>
           <View style={styles.toolsGrid}>
             {aiTools.map((tool) => (
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 key={tool.id} 
                 style={[styles.toolCard, darkTheme && { backgroundColor: '#1E293B' }]}
                 onPress={() => handleToolPress(tool.id)}
               >
                 <View style={[styles.toolIcon, darkTheme && { backgroundColor: '#064E3B' }]}>
-                  <Ionicons name={tool.icon as any} size={24} color="#10B981" />
+                  <Ionicons name={tool.icon as any} size={22} color={theme.colors.primaryText} />
                 </View>
-                <Text style={[styles.toolTitle, { color: colors.text }]}>{tool.title}</Text>
+                <Text style={[styles.toolTitle, { color: colors.text }]} numberOfLines={2}>{tool.title}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -484,8 +482,18 @@ export const WorkoutScreen = () => {
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Upcoming Workouts</Text>
           </View>
           <View style={styles.workoutsContainer}>
+            {(workoutData.upcoming_workouts || []).length === 0 && (
+              <EmptyState
+                icon="barbell-outline"
+                mood="sleepy"
+                title="No upcoming workouts"
+                message="Pick an AI tool above to build your first session."
+                titleColor={colors.text}
+                messageColor={colors.textSecondary}
+              />
+            )}
             {(workoutData.upcoming_workouts || []).map((workout, index) => (
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 key={index} 
                 style={[styles.workoutCard, darkTheme && { backgroundColor: '#1E293B' }]}
                 onPress={async () => {
@@ -508,8 +516,17 @@ export const WorkoutScreen = () => {
                 }}
               >
                 <View style={styles.workoutLeft}>
-                  <View style={[styles.workoutIconContainer, darkTheme && { backgroundColor: '#334155' }]}>
-                    <Ionicons name="calendar-outline" size={24} color={colors.textSecondary} />
+                  <View style={[styles.workoutIconContainer, darkTheme && { backgroundColor: '#064E3B' }]}>
+                    {workout.scheduled_date && !isNaN(new Date(workout.scheduled_date).getTime()) ? (
+                      <>
+                        <Text style={styles.workoutDayNum}>{new Date(workout.scheduled_date).getDate()}</Text>
+                        <Text style={styles.workoutDayMon}>
+                          {new Date(workout.scheduled_date).toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
+                        </Text>
+                      </>
+                    ) : (
+                      <Ionicons name="calendar-outline" size={22} color={theme.colors.primaryText} />
+                    )}
                   </View>
                   <View style={styles.workoutInfo}>
                     <Text style={[styles.workoutDate, { color: colors.textSecondary }]}>
@@ -521,7 +538,7 @@ export const WorkoutScreen = () => {
                     </Text>
                   </View>
                 </View>
-                <TouchableOpacity 
+                <TouchableOpacity accessibilityRole="button" 
                   style={styles.workoutMenu}
                   onPress={(e) => {
                     e.stopPropagation();
@@ -536,7 +553,7 @@ export const WorkoutScreen = () => {
                     );
                   }}
                 >
-                  <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
+                  <Ionicons name="ellipsis-vertical" size={18} color={colors.textSecondary} />
                 </TouchableOpacity>
               </TouchableOpacity>
             ))}
@@ -576,7 +593,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...theme.shadows.lg,
-    shadowColor: '#10B981', // Keep custom brand color glow
+    shadowColor: '#17CC17', // Keep custom brand color glow
   },
   loadingStepsContainer: {
     width: '100%',
@@ -596,7 +613,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepIconActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
   },
   loadingStepText: {
     fontSize: 14,
@@ -619,13 +636,13 @@ const styles = StyleSheet.create({
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     borderRadius: 4,
   },
   progressText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.colors.primaryText,
     textAlign: 'center',
   },
   motivationalText: {
@@ -651,7 +668,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
@@ -660,7 +677,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: '#14141E',
   },
   missedAlert: {
     flexDirection: 'row',
@@ -716,72 +733,91 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
     gap: 6,
   },
   statusDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
   },
   statusText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.colors.primaryText,
     letterSpacing: 0.5,
   },
   recoveryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0FDF4',
-    paddingHorizontal: 12,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     gap: 4,
+    ...theme.shadows.sm,
   },
   recoveryText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   programCard: {
     borderRadius: 24,
     marginBottom: 16,
     overflow: 'hidden',
+    ...theme.shadows.sm,
   },
   programCardOverlay: {
-    backgroundColor: 'rgba(15, 23, 42, 0.7)',
-    padding: 24,
+    backgroundColor: 'rgba(24, 38, 31, 0.92)',
+    padding: 22,
+    alignItems: 'flex-start',
+  },
+  programMascot: {
+    position: 'absolute',
+    right: -18,
+    bottom: -14,
+    transform: [{ rotate: '-18deg' }],
+  },
+  programTopRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginBottom: 18,
   },
-  programImageContainer: {
-    marginBottom: 16,
+  programLabelChip: {
+    backgroundColor: 'rgba(23, 204, 23, 0.16)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
-  programImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  programIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   programLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#10B981',
+    fontSize: 11,
+    fontWeight: '800',
+    color: theme.colors.primaryLight,
     letterSpacing: 1,
-    marginBottom: 8,
   },
   programTitle: {
-    ...theme.typography.h2,
+    fontSize: 21,
+    fontWeight: '700',
+    lineHeight: 27,
     color: '#FFFFFF',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   programDetails: {
     flexDirection: 'row',
     gap: 20,
-    marginBottom: 20,
+    marginBottom: 22,
   },
   programDetailItem: {
     flexDirection: 'row',
@@ -795,20 +831,27 @@ const styles = StyleSheet.create({
   },
   startButton: {
     flexDirection: 'row',
-    backgroundColor: '#10B981',
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 16,
+    backgroundColor: theme.colors.primary,
+    paddingLeft: 24,
+    paddingRight: 6,
+    paddingVertical: 6,
+    borderRadius: 999,
     alignItems: 'center',
-    gap: 8,
-    width: '100%',
-    justifyContent: 'center',
+    gap: 14,
+    alignSelf: 'flex-start',
   },
   startButtonText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: 0.5,
+    color: theme.colors.onPrimary,
+  },
+  startButtonArrow: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.onPrimary,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   achievementCard: {
     flexDirection: 'row',
@@ -847,21 +890,31 @@ const styles = StyleSheet.create({
     color: '#1F2937',
   },
   achievementValue: {
-    color: '#10B981',
+    color: theme.colors.primaryText,
     fontWeight: '700',
   },
   weeklyGoalCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 24,
-    ...theme.shadows.md,
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 28,
+    ...theme.shadows.sm,
   },
   weeklyGoalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
+  },
+  weeklyGoalSub: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginTop: 4,
+  },
+  weeklyGoalTotal: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#9CA3AF',
   },
   weeklyGoalLabel: {
     fontSize: 12,
@@ -870,23 +923,23 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   weeklyGoalProgress: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 22,
+    fontWeight: '700',
     color: '#1F2937',
   },
   progressBarContainer: {
-    height: 8,
-    backgroundColor: '#F3F4F6',
-    borderRadius: 4,
+    height: 10,
+    backgroundColor: '#E8F3EA',
+    borderRadius: 5,
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
-    backgroundColor: '#10B981',
-    borderRadius: 4,
+    backgroundColor: '#17CC17',
+    borderRadius: 5,
   },
   section: {
-    marginBottom: 24,
+    marginBottom: 28,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -901,39 +954,42 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
     color: '#1F2937',
   },
   viewScheduleText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   toolsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
   },
   toolCard: {
-    width: '48%',
+    flexGrow: 1,
+    flexBasis: '30%',
+    minWidth: 96,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 8,
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     ...theme.shadows.sm,
   },
   toolIcon: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   toolTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: '#1F2937',
     textAlign: 'center',
@@ -946,9 +1002,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     ...theme.shadows.sm,
+  },
+  workoutDayNum: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: theme.colors.primaryText,
+    lineHeight: 18,
+  },
+  workoutDayMon: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: theme.colors.primaryText,
+    letterSpacing: 0.5,
   },
   workoutLeft: {
     flexDirection: 'row',
@@ -957,10 +1025,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   workoutIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#F3F4F6',
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -975,8 +1043,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   workoutTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: '#1F2937',
     marginBottom: 4,
   },

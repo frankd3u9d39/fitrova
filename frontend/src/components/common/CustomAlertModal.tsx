@@ -10,7 +10,7 @@ import {
   TouchableWithoutFeedback 
 } from 'react-native';
 import { theme } from '../../theme';
-import { Ionicons } from '@expo/vector-icons';
+import { AnimatedMascot, MascotMood } from './AnimatedMascot';
 
 export interface AlertButton {
   text?: string;
@@ -82,6 +82,11 @@ export const CustomAlertModal = forwardRef<CustomAlertRef, PropsWithChildren<{}>
 
   const isError = title.toLowerCase().includes('error') || title.toLowerCase().includes('failed') || title.toLowerCase().includes('denied') || title.toLowerCase().includes('issue');
 
+  const lowerTitle = title.toLowerCase();
+  const isGoodNews = /success|verified|welcome|congrat|saved|complete|unlocked|updated|activated/.test(lowerTitle);
+  const isQuestion = buttons.length > 1; // confirm / cancel dialogs
+  const alertMood: MascotMood = isError ? 'sad' : isGoodNews ? 'celebrate' : isQuestion ? 'thinking' : 'happy';
+
   if (!visible) return null;
 
   return (
@@ -105,11 +110,8 @@ export const CustomAlertModal = forwardRef<CustomAlertRef, PropsWithChildren<{}>
             >
               <View style={styles.header}>
                 <View style={[styles.iconContainer, isError ? styles.iconContainerError : styles.iconContainerInfo]}>
-                  <Ionicons 
-                    name={isError ? "alert-circle" : "information-circle"} 
-                    size={28} 
-                    color={isError ? theme.colors.error : theme.colors.primary} 
-                  />
+                  {/* The mascot's mood matches the message: sad for problems, cheering for good news */}
+                  <AnimatedMascot size={28} mood={alertMood} decorative />
                 </View>
                 <Text style={styles.title}>{title}</Text>
               </View>
@@ -124,7 +126,7 @@ export const CustomAlertModal = forwardRef<CustomAlertRef, PropsWithChildren<{}>
                   const isDestructive = button.style === 'destructive';
                   
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={index}
                       style={[
                         styles.button,
@@ -238,7 +240,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   buttonTextDefault: {
-    color: theme.colors.textInverse,
+    color: theme.colors.onPrimary,
   },
   buttonTextCancel: {
     color: theme.colors.text,

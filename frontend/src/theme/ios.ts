@@ -8,9 +8,9 @@ export type ColorScheme = 'light' | 'dark';
 // Fitrova's brand tint — the one accent color used across the whole app,
 // the way a real iOS app has a single "tint color".
 const brand = {
-  tint: '#10B981',
-  tintDark: '#059669',
-  tintLight: '#34D399',
+  tint: '#17CC17',
+  tintDark: '#0FA80F',
+  tintLight: '#3DE83D',
 };
 
 // Apple system colors (dynamic — differ between light and dark).
@@ -19,7 +19,7 @@ const systemColors = {
     red: '#FF3B30',
     orange: '#FF9500',
     yellow: '#FFCC00',
-    green: '#34C759',
+    green: '#17CC17',
     blue: '#007AFF',
     purple: '#AF52DE',
   },
@@ -27,7 +27,7 @@ const systemColors = {
     red: '#FF453A',
     orange: '#FF9F0A',
     yellow: '#FFD60A',
-    green: '#30D158',
+    green: '#3DE83D',
     blue: '#0A84FF',
     purple: '#BF5AF2',
   },
@@ -69,7 +69,9 @@ function buildPalette(scheme: ColorScheme) {
     background: isDark ? '#000000' : '#FFFFFF',
     secondaryBackground: isDark ? gray.gray6 : gray.gray6,
     tertiaryBackground: isDark ? gray.gray5 : '#FFFFFF',
-    groupedBackground: isDark ? '#000000' : gray.gray6,
+    // Light mode: a soft mint-tinted off-white instead of cold grey, so white cards lift off it and it
+    // belongs to the mascot's green.
+    groupedBackground: isDark ? '#000000' : '#EEF6F0',
     secondaryGroupedBackground: isDark ? gray.gray6 : '#FFFFFF',
 
     // Labels

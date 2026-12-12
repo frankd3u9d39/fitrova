@@ -9,6 +9,7 @@ import { RootStackParamList } from '../../../navigation/types';
 import { theme } from '../../../theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRoutineLibrary, generateWorkoutDetails } from '../../../services/api/workoutService';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 export const RoutineLibraryScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -82,11 +83,11 @@ export const RoutineLibraryScreen = () => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]}>Routine Library</Text>
-        <TouchableOpacity style={styles.filterButton} onPress={loadLibrary}>
+        <TouchableOpacity accessibilityLabel="Refresh" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.filterButton} onPress={loadLibrary}>
           <Ionicons name="refresh-outline" size={24} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
@@ -104,7 +105,7 @@ export const RoutineLibraryScreen = () => {
 
       {loading ? (
         <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading your library...</Text>
         </View>
       ) : (
@@ -117,7 +118,7 @@ export const RoutineLibraryScreen = () => {
           {filteredRoutines && filteredRoutines.length > 0 ? (
             <View style={styles.routinesGrid}>
               {filteredRoutines.map((routine, index) => (
-                <TouchableOpacity 
+                <TouchableOpacity accessibilityRole="button" 
                   key={index} 
                   style={[styles.routineCard, { backgroundColor: colors.cardBg }]}
                   onPress={() => handleRoutinePress(routine)}
@@ -139,8 +140,8 @@ export const RoutineLibraryScreen = () => {
             <View style={styles.emptyState}>
               <Ionicons name="sparkles-outline" size={60} color={theme.colors.primary} />
               <Text style={[styles.emptyTitle, { color: colors.text }]}>No matching routines</Text>
-              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>Would you like Fitrova AI to create a "{searchQuery}" routine for you?</Text>
-              <TouchableOpacity 
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>Would you like Buffy to create a "{searchQuery}" routine for you?</Text>
+              <TouchableOpacity accessibilityRole="button" 
                 style={styles.generateSearchBtn} 
                 onPress={() => handleRoutinePress({ name: searchQuery })}
               >
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   generateSearchBtnText: {
-    color: '#fff',
+    color: '#14141E',
     fontWeight: '800',
     fontSize: 14,
     letterSpacing: 1,

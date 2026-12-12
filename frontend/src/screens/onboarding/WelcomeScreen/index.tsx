@@ -45,7 +45,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigation }) => {
             </Text>
           </View>
           <Text style={styles.tagline}>
-            Your Personal AI Coach For Smarter Fitness and{'\n'}nutrition companion
+            Meet Buffy, Your Personal Coach For Smarter Fitness and{'\n'}nutrition companion
           </Text>
         </View>
 
@@ -56,7 +56,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigation }) => {
 
         {/* Bottom Section - CTA Buttons */}
         <View style={styles.bottomSection}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.primaryButton}
             onPress={handleGetStarted}
             activeOpacity={0.8}
@@ -64,7 +64,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigation }) => {
             <Text style={styles.primaryButtonText}>Get Started</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.secondaryButton}
             onPress={handleLogin}
             activeOpacity={0.8}

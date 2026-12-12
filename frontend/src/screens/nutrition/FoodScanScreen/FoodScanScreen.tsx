@@ -41,11 +41,11 @@ export const FoodScanScreen = () => {
     // Camera permissions are not granted yet
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <Ionicons name="camera-outline" size={64} color={theme.colors.primary || '#10B981'} style={{ marginBottom: 20 }} />
+        <Ionicons name="camera-outline" size={64} color={theme.colors.primary || '#17CC17'} style={{ marginBottom: 20 }} />
         <Text style={{ textAlign: 'center', color: '#fff', fontSize: 16, fontWeight: '600', marginBottom: 24, lineHeight: 22 }}>
           We need your permission to show the camera
         </Text>
-        <TouchableOpacity onPress={async () => {
+        <TouchableOpacity accessibilityRole="button" onPress={async () => {
           const res = await requestPermission();
           if (!res.granted) {
             Alert.alert(
@@ -96,7 +96,7 @@ export const FoodScanScreen = () => {
           <CameraView style={styles.camera} ref={cameraRef} facing="back" />
           <SafeAreaView style={[StyleSheet.absoluteFill, styles.overlay]}>
             <View style={styles.header}>
-              <TouchableOpacity onPress={() => navigation.goBack()} style={styles.closeButton}>
+              <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.closeButton}>
                 <Ionicons name="close" size={28} color="#fff" />
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Scan Meal</Text>
@@ -116,7 +116,7 @@ export const FoodScanScreen = () => {
             </View>
 
             <View style={styles.footer}>
-              <TouchableOpacity style={styles.captureButton} onPress={takePicture}>
+              <TouchableOpacity accessibilityLabel="Take photo" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.captureButton} onPress={takePicture}>
                 <View style={styles.captureButtonInner} />
               </TouchableOpacity>
             </View>
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 40,
     height: 40,
-    borderColor: theme.colors.primary || '#10B981',
+    borderColor: theme.colors.primary || '#17CC17',
   },
   topLeft: {
     top: 0,
@@ -254,14 +254,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   permissionButton: {
-    backgroundColor: theme.colors.primary || '#10B981',
+    backgroundColor: theme.colors.primary || '#17CC17',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 10,
     alignSelf: 'center',
   },
   permissionButtonText: {
-    color: '#fff',
+    color: '#14141E',
     fontWeight: 'bold',
   },
   scanningOverlay: {
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: 'rgba(23, 204, 23, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,

@@ -22,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../theme';
 import { endpoints } from '../../../services/api/apiClient';
 import { WebView } from 'react-native-webview';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'SubscriptionSelection'>;
 type RouteProps = RouteProp<RootStackParamList, 'SubscriptionSelection'>;
@@ -81,9 +82,9 @@ export const SubscriptionSelectionScreen = () => {
       title: '🍃 Free Trial (Eco Smart)',
       price: '₦0.00',
       period: 'forever',
-      color: '#10B981',
+      color: theme.colors.primaryText,
       bgSelected: '#F0FDF4',
-      borderSelected: '#10B981',
+      borderSelected: '#17CC17',
       description: 'Get exactly ONE free AI workout generation. Following standard sessions run locally on 0 tokens. AI diets and cameras are locked.',
       features: [
         '1 Free AI workout generation session',
@@ -94,7 +95,7 @@ export const SubscriptionSelectionScreen = () => {
     },
     {
       id: 'premium' as const,
-      title: '✨ Premium Tier (AI Coach)',
+      title: '✨ Premium Tier (Buffy)',
       price: '₦1,500',
       period: 'month',
       color: '#F59E0B',
@@ -255,7 +256,7 @@ export const SubscriptionSelectionScreen = () => {
         });
 
         setCheckoutUrl(null);
-        CustomAlert.alert('Subscription Unlocked!', `Congratulations, your account has been successfully upgraded to ${selectedTier === 'premium' ? 'Premium AI Coach' : 'Advanced Premium All-Access'}!`);
+        CustomAlert.alert('Subscription Unlocked!', `Congratulations, your account has been successfully upgraded to ${selectedTier === 'premium' ? 'Premium (Buffy)' : 'Advanced Premium All-Access'}!`);
         navigation.navigate('Main', { firstName, userId });
       } else {
         if (!overrideRef) {
@@ -296,7 +297,7 @@ export const SubscriptionSelectionScreen = () => {
         <Text style={styles.subtitle}>Choose your plan. Denominated securely in Naira (₦).</Text>
 
         {pricingTiers.map((tier) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={tier.id}
             style={[
               styles.tierCard,
@@ -357,7 +358,7 @@ export const SubscriptionSelectionScreen = () => {
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
           {/* WebView Header */}
           <View style={styles.webHeader}>
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               onPress={() => {
                 Alert.alert(
                   "Cancel Checkout?",
@@ -377,7 +378,7 @@ export const SubscriptionSelectionScreen = () => {
             <Text style={styles.webHeaderTitle}>Paystack Checkout</Text>
             
             {isVerifying ? (
-              <ActivityIndicator size="small" color="#10B981" />
+              <ActivityIndicator size="small" color="#17CC17" />
             ) : (
               <View style={{ width: 24 }} />
             )}
@@ -407,7 +408,7 @@ export const SubscriptionSelectionScreen = () => {
               startInLoadingState={true}
               renderLoading={() => (
                 <View style={styles.webLoader}>
-                  <ActivityIndicator size="large" color="#10B981" />
+                  <AnimatedMascot size={72} mood="thinking" label="Loading" />
                   <Text style={styles.webLoaderText}>Securing secure gateway connection...</Text>
                 </View>
               )}

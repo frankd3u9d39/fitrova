@@ -7,7 +7,9 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { theme } from '../../../theme';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { getWorkoutSchedule, generateWorkoutDetails } from '../../../services/api/workoutService';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 export const ScheduleScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -51,18 +53,18 @@ export const ScheduleScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={styles.title}>Workout Schedule</Text>
-        <TouchableOpacity style={styles.calendarButton} onPress={loadSchedule}>
+        <TouchableOpacity accessibilityLabel="Open calendar" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.calendarButton} onPress={loadSchedule}>
           <Ionicons name="calendar-outline" size={24} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
       {loading ? (
         <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={styles.loadingText}>Fetching your schedule...</Text>
         </View>
       ) : (
@@ -95,8 +97,15 @@ export const ScheduleScreen = () => {
 
           <View style={styles.scheduleList}>
             <Text style={styles.sectionTitle}>SESSIONS</Text>
+            {(days || []).length === 0 && (
+              <EmptyState
+                icon="calendar-outline"
+                title="No sessions scheduled"
+                message="Generate a workout from the Workout tab and it will show up here."
+              />
+            )}
             {(days || []).map((item, index) => (
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 key={index} 
                 style={styles.scheduleItem}
                 onPress={() => handleDayPress(item)}
@@ -179,7 +188,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
   },
   todayText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   dateCircle: {
     width: 36,
@@ -194,7 +203,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   completedCircle: {
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    backgroundColor: 'rgba(23, 204, 23, 0.1)',
   },
   dateText: {
     fontSize: 14,
@@ -205,7 +214,7 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   completedDateText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   checkMark: {
     position: 'absolute',

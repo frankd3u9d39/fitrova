@@ -17,6 +17,7 @@ import { useRoute, RouteProp, useNavigation, useFocusEffect } from '@react-navig
 import { MainTabParamList, RootStackParamList } from '../../../navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../../theme';
+import { useTheme } from '../../../theme/ThemeProvider';
 import { nutritionService, NutritionData, AIFoodRecommendation, Meal } from '../../../services/api/nutritionService';
 import * as Animatable from 'react-native-animatable';
 import { Notification } from '../../../services/api/notificationService';
@@ -24,6 +25,11 @@ import { AICoachModal } from '../../../components/common/AICoachModal';
 import { SubscriptionUpgradeModal } from '../../../components/common/SubscriptionUpgradeModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import LottieView from 'lottie-react-native';
+import { EatingMascot } from '../../../components/common/EatingMascot';
+import { RepeatFoodAlert } from '../../../components/common/RepeatFoodAlert';
+import { AnimatedMascot, MascotMood } from '../../../components/common/AnimatedMascot';
+import { Feather } from '@expo/vector-icons';
+import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
 import { CustomAlert } from '../../../components/common/CustomAlert';
 
 
@@ -52,18 +58,20 @@ export const NutritionScreen = () => {
   const [isLocked, setIsLocked] = useState(false);
   const [firstName, setFirstName] = useState<string>('Athlete');
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
-  const [darkTheme, setDarkTheme] = useState(false);
+  const [dismissedRepeat, setDismissedRepeat] = useState<string | null>(null);
 
-  // Dynamic theme colors
+  // App-wide theme (driven by the Settings toggle) — same keys this screen already uses
+  const { colors: ios, scheme } = useTheme();
+  const darkTheme = scheme === 'dark';
   const colors = {
-    background: darkTheme ? '#0F172A' : '#F9FAFB', 
-    cardBg: darkTheme ? '#1E293B' : '#FFFFFF',     
-    text: darkTheme ? '#F8FAFC' : '#1F2937',       
-    textSecondary: darkTheme ? '#94A3B8' : '#6B7280', 
-    border: darkTheme ? '#334155' : '#F3F4F6',     
-    separator: darkTheme ? '#334155' : '#F3F4F6',
-    inputBg: darkTheme ? '#0F172A' : '#F9FAFB',
-    inputBorder: darkTheme ? '#334155' : '#E5E7EB',
+    background: ios.groupedBackground,
+    cardBg: ios.secondaryGroupedBackground,
+    text: ios.label,
+    textSecondary: ios.secondaryLabel,
+    border: ios.separator,
+    separator: ios.separator,
+    inputBg: ios.secondaryBackground,
+    inputBorder: ios.opaqueSeparator,
   };
 
   useFocusEffect(
@@ -83,17 +91,6 @@ export const NutritionScreen = () => {
           }
 
           if (!isMounted) return;
-
-          // Load dark mode preference
-          try {
-            const saved = await AsyncStorage.getItem(`user_prefs_${userId}`);
-            if (saved) {
-              const prefs = JSON.parse(saved);
-              if (prefs.darkTheme !== undefined) {
-                setDarkTheme(prefs.darkTheme);
-              }
-            }
-          } catch (e) {}
         } catch (e) {
           console.error('Failed to get active session in NutritionScreen:', e);
         }
@@ -240,7 +237,7 @@ export const NutritionScreen = () => {
   const getMealColor = (type: string) => {
     switch (type.toLowerCase()) {
       case 'breakfast': return '#F59E0B'; // Orange
-      case 'lunch': return '#10B981'; // Green
+      case 'lunch': return '#17CC17'; // Green
       case 'dinner': return '#6366F1'; // Blue
       case 'snack': return '#EC4899'; // Pink
       default: return '#9CA3AF';
@@ -278,12 +275,7 @@ export const NutritionScreen = () => {
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }]}>
-        <LottieView
-          source={require('../../../../assets/animations/watermelon.json')}
-          autoPlay
-          loop
-          style={{ width: 120, height: 120 }}
-        />
+        <EatingMascot size={150} />
         <Text style={{ marginTop: 10, color: colors.textSecondary }}>Loading nutrition data...</Text>
       </SafeAreaView>
     );
@@ -294,9 +286,13 @@ export const NutritionScreen = () => {
     return (
       <View style={styles.macroItem}>
         <View style={styles.macroHeader}>
-          <Text style={styles.macroLabel}>{label.toUpperCase()}</Text>
-          <Text style={styles.macroValue}>{current}g / {goal}g</Text>
+          <View style={[styles.macroDotSmall, { backgroundColor: color }]} />
+          <Text style={styles.macroLabel}>{label}</Text>
         </View>
+        <Text style={styles.macroValue}>
+          {Math.round(current)}<Text style={styles.macroValueUnit}>g</Text>
+        </Text>
+        <Text style={styles.macroGoal}>of {Math.round(goal)}g</Text>
         <View style={styles.progressBarContainer}>
           <View style={[styles.progressBarFill, { width: `${percentage}%`, backgroundColor: color }]} />
         </View>
@@ -304,9 +300,25 @@ export const NutritionScreen = () => {
     );
   };
 
+  // Same food logged 2+ times today -> the mascot reacts
+  const repeatedFood = (() => {
+    const counts = new Map<string, { name: string; n: number }>();
+    (nutritionData?.meals || []).forEach((m) => {
+      const key = String(m.meal_name || '').trim().toLowerCase();
+      if (!key) return;
+      const cur = counts.get(key);
+      counts.set(key, { name: cur ? cur.name : String(m.meal_name).trim(), n: (cur ? cur.n : 0) + 1 });
+    });
+    let best: { name: string; n: number } | null = null;
+    counts.forEach((v) => { if (v.n >= 2 && (!best || v.n > best.n)) best = v; });
+    return best as { name: string; n: number } | null;
+  })();
+
+  const dayMood: MascotMood = isOverGoal ? 'surprised' : totalConsumed === 0 ? 'sleepy' : progress >= 75 ? 'happy' : 'idle';
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView 
+      <ScrollView
         style={[styles.scrollView, { backgroundColor: colors.background }]}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -326,7 +338,7 @@ export const NutritionScreen = () => {
           <View style={styles.caloriesCardOverlay}>
             <View style={styles.caloriesHeader}>
               <View>
-                <Text style={[styles.statusLabel, { color: isOverGoal ? '#EF4444' : '#10B981' }]}>
+                <Text style={[styles.statusLabel, { color: isOverGoal ? '#EF4444' : '#17CC17' }]}>
                   {isOverGoal ? 'OVER GOAL' : 'REMAINING'}
                 </Text>
                 <View style={styles.caloriesValueContainer}>
@@ -336,10 +348,14 @@ export const NutritionScreen = () => {
                   <Text style={styles.caloriesUnit}>kcal</Text>
                 </View>
               </View>
-              <View style={styles.circularProgressContainer}>
-                <View style={[styles.circularProgress, { borderColor: isOverGoal ? '#EF4444' : '#10B981' }]}>
-                  <Ionicons name={isOverGoal ? "warning" : "restaurant"} size={24} color={isOverGoal ? '#EF4444' : '#10B981'} />
-                </View>
+              {/* The mascot reacts to how the day is going: hungry, cruising, nearly there, or over the line */}
+              <View style={styles.caloriesMascot}>
+                <AnimatedMascot
+                  key={dayMood}
+                  size={84}
+                  mood={dayMood}
+                  label={isOverGoal ? 'Buffy looks surprised: over your calorie goal' : `Buffy, ${caloriesRemaining} calories remaining`}
+                />
               </View>
             </View>
 
@@ -365,8 +381,8 @@ export const NutritionScreen = () => {
 
         {/* Scan Button */}
         <View style={styles.scanContainer}>
-          <TouchableOpacity 
-            style={[styles.scanButton, { backgroundColor: colors.cardBg, borderColor: darkTheme ? '#334155' : '#D1FAE5' }]} 
+          <TouchableOpacity accessibilityRole="button" 
+            style={[styles.scanButton, { backgroundColor: colors.cardBg, borderColor: darkTheme ? '#334155' : '#D5FBD5' }]} 
             activeOpacity={0.8}
             onPress={() => navigation.navigate('FoodScan', { userId })}
           >
@@ -374,11 +390,27 @@ export const NutritionScreen = () => {
               <View style={styles.scanIconWrapper}>
                 <Ionicons name="scan-outline" size={24} color="#fff" />
               </View>
-              <Text style={[styles.scanButtonText, { color: colors.text }]}>Scan Meal with AI Camera</Text>
-              <Ionicons name="sparkles" size={18} color="#10B981" />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.scanButtonText, { color: colors.text }]}>Scan a meal</Text>
+                <Text style={[styles.scanButtonSub, { color: colors.textSecondary }]}>Snap it and let AI count the calories</Text>
+              </View>
+              <View style={styles.scanArrow}>
+                <Feather name="arrow-up-right" size={16} color="#FFFFFF" />
+              </View>
             </View>
           </TouchableOpacity>
         </View>
+
+        {repeatedFood && repeatedFood.name !== dismissedRepeat && (
+          <RepeatFoodAlert
+            foodName={repeatedFood.name}
+            count={repeatedFood.n}
+            cardBg={colors.cardBg}
+            textColor={colors.text}
+            mutedColor={colors.textSecondary}
+            onDismiss={() => setDismissedRepeat(repeatedFood.name)}
+          />
+        )}
 
         {/* Logged Meals Section */}
         <View style={styles.loggedMealsHeader}>
@@ -389,65 +421,76 @@ export const NutritionScreen = () => {
         {/* Meals List */}
         {nutritionData?.meals.length === 0 ? (
           <View style={[styles.emptyState, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-            <View style={[styles.emptyIconCircle, { backgroundColor: darkTheme ? '#334155' : '#FFFFFF' }]}>
-              <Ionicons name="restaurant-outline" size={40} color="#9CA3AF" />
-            </View>
-            <Text style={[styles.emptyText, { color: colors.text }]}>No meals logged today</Text>
-            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Scan your first meal to start tracking!</Text>
+            <AnimatedMascot key="empty" size={96} mood="sleepy" decorative style={{ marginBottom: 12 }} />
+            <Text style={[styles.emptyText, { color: colors.text }]}>Your plate is empty</Text>
+            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Scan your first meal and I will wake up and start counting.</Text>
           </View>
         ) : (
           <>
             {nutritionData?.meals.slice(0, 3).map((meal) => (
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 key={meal.id} 
-                style={[styles.mealCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}
+                style={[styles.mealCard, { backgroundColor: '#1E2C26' }]}
                 onPress={() => setSelectedMeal(meal)}
-                activeOpacity={0.7}
+                activeOpacity={0.85}
               >
+                {/* Layered green bands behind the content, clipped to the card's rounded corners */}
+                <ArcBackdrop radius={24} variant="layers" cx={300} cy={50} />
+                {/* Green button that sits in a notch cut into the card corner, like the tab bar's centre button */}
+                <View style={[styles.mealNotch, { borderColor: colors.background }]}>
+                  <Feather name="arrow-up-right" size={20} color="#14141E" />
+                </View>
                 <View style={styles.mealHeader}>
                   <View style={styles.mealHeaderLeft}>
-                    <View style={[styles.mealIconContainer, { backgroundColor: getMealColor(meal.meal_type) }]}>
-                      <Ionicons name={getMealIcon(meal.meal_type) as any} size={20} color="#fff" />
+                    <View style={[styles.mealIconContainer, { backgroundColor: getMealColor(meal.meal_type) + '26' }]}>
+                      <Ionicons name={getMealIcon(meal.meal_type) as any} size={22} color={getMealColor(meal.meal_type)} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.mealName, { color: colors.text }]} numberOfLines={1}>
+                      <Text style={[styles.mealName, { color: '#FFFFFF' }]} numberOfLines={2}>
                         {meal.meal_name}
                       </Text>
-                      <Text style={styles.mealTime}>{meal.meal_time}</Text>
+                      <Text style={styles.mealTime}>
+                        {(meal.meal_type ? String(meal.meal_type).toUpperCase() + '  ·  ' : '') + meal.meal_time}
+                      </Text>
                     </View>
                   </View>
-                  <View style={styles.mealCaloriesContainer}>
-                    <Text style={[styles.mealCalories, { color: colors.text }]}>{meal.calories}</Text>
-                    <Text style={styles.mealCaloriesUnit}>kcal</Text>
+                </View>
+
+                <View style={styles.mealStatsRow}>
+                  <View style={styles.mealKcalPill}>
+                    <Ionicons name="flame" size={14} color={theme.colors.primaryLight} />
+                    <Text style={styles.mealKcalValue}>{Math.round(Number(meal.calories))}</Text>
+                    <Text style={styles.mealKcalUnit}>kcal</Text>
                   </View>
                 </View>
 
                 <View style={styles.macroSummary}>
-                  <View style={[styles.macroPill, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
-                    <Text style={[styles.macroPillLabel, { color: '#3B82F6' }]}>P</Text>
-                    <Text style={[styles.macroPillValue, { color: colors.text }]}>{meal.protein || 24}g</Text>
-                  </View>
-                  <View style={[styles.macroPill, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
-                    <Text style={[styles.macroPillLabel, { color: '#F59E0B' }]}>C</Text>
-                    <Text style={[styles.macroPillValue, { color: colors.text }]}>{meal.carbs || 45}g</Text>
-                  </View>
-                  <View style={[styles.macroPill, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
-                    <Text style={[styles.macroPillLabel, { color: '#EF4444' }]}>F</Text>
-                    <Text style={[styles.macroPillValue, { color: colors.text }]}>{meal.fats || 12}g</Text>
-                  </View>
+                  {[
+                    { l: 'Protein', v: meal.protein || 24, c: '#3B82F6' },
+                    { l: 'Carbs', v: meal.carbs || 45, c: '#F59E0B' },
+                    { l: 'Fats', v: meal.fats || 12, c: '#EF4444' },
+                  ].map((m) => (
+                    <View key={m.l} style={[styles.macroPill, { backgroundColor: 'rgba(255,255,255,0.07)' }]}>
+                      <View style={[styles.macroDot, { backgroundColor: m.c }]} />
+                      <View>
+                        <Text style={[styles.macroPillValue, { color: '#FFFFFF' }]}>{Math.round(Number(m.v))}g</Text>
+                        <Text style={[styles.macroPillLabel, { color: 'rgba(255,255,255,0.6)' }]}>{m.l}</Text>
+                      </View>
+                    </View>
+                  ))}
                 </View>
               </TouchableOpacity>
             ))}
 
             {(nutritionData?.meals.length || 0) > 3 && (
-              <TouchableOpacity 
-                style={[styles.viewMoreButton, darkTheme && { backgroundColor: '#064E3B', borderColor: '#065F46' }]}
+              <TouchableOpacity accessibilityRole="button" 
+                style={[styles.viewMoreButton, darkTheme && { backgroundColor: '#064E3B', borderColor: '#0B5F0B' }]}
                 onPress={() => navigation.navigate('NutritionHistory', { userId })}
               >
                 <Text style={styles.viewMoreText}>
                   History ({(nutritionData?.meals.length || 0) - 3} more)
                 </Text>
-                <Ionicons name="chevron-forward" size={18} color="#10B981" />
+                <Ionicons name="chevron-forward" size={18} color="#17CC17" />
               </TouchableOpacity>
             )}
           </>
@@ -456,33 +499,32 @@ export const NutritionScreen = () => {
         {/* AI Recommendations Section */}
         <View style={styles.aiSectionHeader}>
           <Text style={styles.loggedMealsTitle}>RECOMMENDED FOR YOU ✨</Text>
-          <Text style={styles.loggedMealsDate}>AI COACH</Text>
         </View>
 
         {aiLoading ? (
           <View style={[styles.aiLoadingContainer, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-            <ActivityIndicator size="small" color="#10B981" />
+            <AnimatedMascot key="aithink" size={44} mood="thinking" decorative />
             <Text style={[styles.aiLoadingText, { color: colors.textSecondary }]}>Generating your custom menu...</Text>
           </View>
         ) : isLocked ? (
-          <TouchableOpacity 
-            style={[styles.aiLockedCard, { borderColor: darkTheme ? '#065F46' : '#A7F3D0', backgroundColor: darkTheme ? '#064E3B' : '#ECFDF5' }]} 
+          <TouchableOpacity accessibilityRole="button" 
+            style={[styles.aiLockedCard, { borderColor: darkTheme ? '#0B5F0B' : '#A8F5A8', backgroundColor: darkTheme ? '#064E3B' : '#EBFDEB' }]} 
             activeOpacity={0.9}
             onPress={() => setPaywallVisible(true)}
           >
             <View style={styles.aiLockedContent}>
               <View style={[styles.aiLockedIconCircle, { backgroundColor: darkTheme ? '#1E293B' : '#FFFFFF' }]}>
-                <Ionicons name="lock-closed" size={20} color="#10B981" />
+                <AnimatedMascot key="locked" size={36} mood="wink" decorative />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={[styles.aiLockedTitle, { color: colors.text }]}>Unlock AI Diet Recommendations</Text>
-                <Text style={[styles.aiLockedDesc, { color: darkTheme ? '#A7F3D0' : '#065F46' }]}>
+                <Text style={[styles.aiLockedDesc, { color: darkTheme ? '#A8F5A8' : '#0B5F0B' }]}>
                   Upgrade to Advanced Premium to get personalized calorie-counted recipe suggestions tailored for your daily goals.
                 </Text>
               </View>
             </View>
-            <TouchableOpacity 
-              style={[styles.aiLockedBtn, { backgroundColor: '#10B981' }]} 
+            <TouchableOpacity accessibilityRole="button" 
+              style={[styles.aiLockedBtn, { backgroundColor: '#17CC17' }]} 
               activeOpacity={0.8}
               onPress={() => setPaywallVisible(true)}
             >
@@ -493,9 +535,9 @@ export const NutritionScreen = () => {
         ) : aiRecommendations.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiScrollContainer}>
             {aiRecommendations.map((rec, index) => (
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 key={index} 
-                style={[styles.aiCard, { backgroundColor: colors.cardBg, borderColor: darkTheme ? '#065F46' : '#D1FAE5' }]}
+                style={[styles.aiCard, { backgroundColor: colors.cardBg, borderColor: darkTheme ? '#0B5F0B' : '#D5FBD5' }]}
                 activeOpacity={0.8}
                 onPress={() => handleSelectRecommendation(rec)}
               >
@@ -543,18 +585,19 @@ export const NutritionScreen = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.cardBg }]}>
+            <View style={styles.detailHandle} />
             {/* Modal Header */}
-            <View style={[styles.modalHeader, { borderColor: colors.separator }]}>
+            <View style={styles.modalHeader}>
               <View style={styles.modalTitleContainer}>
                 <Text style={[styles.modalTitle, { color: colors.text }]}>{selectedRec?.name}</Text>
                 {selectedRec?.prep_time && (
                   <View style={styles.prepTimeBadge}>
-                    <Ionicons name="time-outline" size={14} color="#10B981" />
+                    <Ionicons name="time-outline" size={14} color={theme.colors.primaryText} />
                     <Text style={styles.prepTimeText}>{selectedRec.prep_time}</Text>
                   </View>
                 )}
               </View>
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" 
                 style={[styles.closeButton, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]} 
                 onPress={() => setModalVisible(false)}
               >
@@ -567,42 +610,34 @@ export const NutritionScreen = () => {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.modalScrollContent}
             >
-              {/* Macro Cards Grid */}
-              <View style={styles.modalMacrosGrid}>
-                <View style={[styles.modalMacroCard, { 
-                  backgroundColor: darkTheme ? '#1E3A8A' : '#EFF6FF', 
-                  borderColor: darkTheme ? '#3B82F6' : '#BFDBFE' 
-                }]}>
-                  <Text style={[styles.modalMacroLabel, { color: '#3B82F6' }]}>Protein</Text>
-                  <Text style={[styles.modalMacroValue, { color: darkTheme ? '#EFF6FF' : '#1E3A8A' }]}>{selectedRec?.protein}g</Text>
+              {/* Calories hero + macro tiles (same look as the logged-meal sheet) */}
+              <View style={styles.detailHero}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.detailHeroLabel}>CALORIES</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                    <Text style={styles.detailHeroValue}>{Math.round(Number(selectedRec?.calories || 0))}</Text>
+                    <Text style={styles.detailHeroUnit}> kcal</Text>
+                  </View>
                 </View>
-                <View style={[styles.modalMacroCard, { 
-                  backgroundColor: darkTheme ? '#78350F' : '#FFFBEB', 
-                  borderColor: darkTheme ? '#F59E0B' : '#FDE68A' 
-                }]}>
-                  <Text style={[styles.modalMacroLabel, { color: '#F59E0B' }]}>Carbs</Text>
-                  <Text style={[styles.modalMacroValue, { color: darkTheme ? '#FFFBEB' : '#78350F' }]}>{selectedRec?.carbs}g</Text>
-                </View>
-                <View style={[styles.modalMacroCard, { 
-                  backgroundColor: darkTheme ? '#7F1D1D' : '#FEF2F2', 
-                  borderColor: darkTheme ? '#EF4444' : '#FCA5A5' 
-                }]}>
-                  <Text style={[styles.modalMacroLabel, { color: '#EF4444' }]}>Fats</Text>
-                  <Text style={[styles.modalMacroValue, { color: darkTheme ? '#FEF2F2' : '#7F1D1D' }]}>{selectedRec?.fats}g</Text>
-                </View>
-                <View style={[styles.modalMacroCard, { 
-                  backgroundColor: darkTheme ? '#064E3B' : '#ECFDF5', 
-                  borderColor: darkTheme ? '#10B981' : '#A7F3D0' 
-                }]}>
-                  <Text style={[styles.modalMacroLabel, { color: '#10B981' }]}>Calories</Text>
-                  <Text style={[styles.modalMacroValue, { color: darkTheme ? '#ECFDF5' : '#064E3B' }]}>{selectedRec?.calories} kcal</Text>
-                </View>
+                <AnimatedMascot key="rec" size={70} mood="wink" decorative style={{ marginRight: -4 }} />
               </View>
 
+              <View style={styles.detailMacroTiles}>
+                {[
+                  { l: 'Protein', v: selectedRec?.protein || 0, c: '#3B82F6' },
+                  { l: 'Carbs', v: selectedRec?.carbs || 0, c: '#F59E0B' },
+                  { l: 'Fats', v: selectedRec?.fats || 0, c: '#EF4444' },
+                ].map((m) => (
+                  <View key={m.l} style={[styles.detailMacroTile, { backgroundColor: m.c + '1A' }]}>
+                    <Text style={[styles.detailMacroTileValue, { color: colors.text }]}>{Math.round(Number(m.v))}g</Text>
+                    <Text style={[styles.detailMacroTileLabel, { color: m.c }]}>{m.l}</Text>
+                  </View>
+                ))}
+              </View>
               {/* Description */}
               {selectedRec?.description && (
                 <View style={styles.modalSection}>
-                  <Text style={[styles.modalSectionTitle, { color: colors.text }]}>Description</Text>
+                  <Text style={[styles.modalSectionTitle, { color: colors.text }]}>About this meal</Text>
                   <Text style={[styles.modalDescriptionText, { color: colors.textSecondary }]}>{selectedRec.description}</Text>
                 </View>
               )}
@@ -611,12 +646,14 @@ export const NutritionScreen = () => {
               {selectedRec?.ingredients && selectedRec.ingredients.length > 0 && (
                 <View style={styles.modalSection}>
                   <Text style={[styles.modalSectionTitle, { color: colors.text }]}>Ingredients</Text>
-                  {selectedRec.ingredients.map((ing, idx) => (
-                    <View key={idx} style={styles.ingredientRow}>
-                      <Ionicons name="checkmark-circle" size={18} color="#10B981" />
-                      <Text style={[styles.ingredientText, { color: colors.text }]}>{ing}</Text>
-                    </View>
-                  ))}
+                  <View style={[styles.ingredientsCard, { backgroundColor: darkTheme ? '#0F172A' : '#F4F8F5' }]}>
+                    {selectedRec.ingredients.map((ing, idx) => (
+                      <View key={idx} style={styles.ingredientRow}>
+                        <Ionicons name="checkmark-circle" size={18} color="#17CC17" />
+                        <Text style={[styles.ingredientText, { color: colors.text }]}>{ing}</Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
               )}
 
@@ -635,12 +672,12 @@ export const NutritionScreen = () => {
 
               {/* Meal Type Selection Row */}
               <View style={styles.modalSection}>
-                <Text style={[styles.modalSectionTitle, { color: colors.text }]}>Select Meal Category</Text>
+                <Text style={[styles.modalSectionTitle, { color: colors.text }]}>Log it as</Text>
                 <View style={styles.mealTypeSelector}>
                   {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((type) => {
                     const isSelected = selectedMealType === type;
                     return (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button"
                         key={type}
                         style={[
                           styles.mealTypePill,
@@ -674,8 +711,8 @@ export const NutritionScreen = () => {
             </ScrollView>
 
             {/* Modal Action CTA */}
-            <View style={[styles.modalFooter, { borderColor: colors.separator }]}>
-              <TouchableOpacity
+            <View style={styles.modalFooter}>
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.logButton}
                 onPress={handleLogRecommendedMeal}
                 disabled={loggingMeal}
@@ -685,8 +722,10 @@ export const NutritionScreen = () => {
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
                   <>
-                    <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
-                    <Text style={styles.logButtonText}>LOG MEAL FOR TODAY</Text>
+                    <Text style={styles.logButtonText}>Log meal for today</Text>
+                    <View style={styles.logButtonArrow}>
+                      <Feather name="plus" size={18} color="#FFFFFF" />
+                    </View>
                   </>
                 )}
               </TouchableOpacity>
@@ -724,12 +763,13 @@ export const NutritionScreen = () => {
             {selectedMeal && (
               <>
                 {/* Modal Header */}
+                <View style={styles.detailHandle} />
                 <View style={styles.detailModalHeader}>
-                  <View style={[styles.detailModalIconContainer, { backgroundColor: getMealColor(selectedMeal.meal_type) }]}>
-                    <Ionicons name={getMealIcon(selectedMeal.meal_type) as any} size={24} color="#fff" />
+                  <View style={[styles.detailModalIconContainer, { backgroundColor: getMealColor(selectedMeal.meal_type) + '26' }]}>
+                    <Ionicons name={getMealIcon(selectedMeal.meal_type) as any} size={22} color={getMealColor(selectedMeal.meal_type)} />
                   </View>
                   <Text style={styles.detailModalSubtitle}>{selectedMeal.meal_type.toUpperCase()}</Text>
-                  <TouchableOpacity onPress={() => setSelectedMeal(null)} style={[styles.detailCloseButton, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
+                  <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setSelectedMeal(null)} style={[styles.detailCloseButton, { backgroundColor: darkTheme ? '#334155' : '#F3F4F6' }]}>
                     <Ionicons name="close" size={24} color={colors.textSecondary} />
                   </TouchableOpacity>
                 </View>
@@ -744,19 +784,37 @@ export const NutritionScreen = () => {
                     <Text style={[styles.detailModalMealName, { color: colors.text }]}>{selectedMeal.meal_name}</Text>
                     <Text style={[styles.detailModalMealTime, { color: colors.textSecondary }]}>Logged at {selectedMeal.meal_time}</Text>
 
-                    <View style={[styles.detailCaloriesBadge, darkTheme && { backgroundColor: '#064E3B', borderColor: '#065F46' }]}>
-                      <Text style={[styles.detailCaloriesValue, darkTheme && { color: '#34D399' }]}>{selectedMeal.calories}</Text>
-                      <Text style={[styles.detailCaloriesLabel, darkTheme && { color: '#A7F3D0' }]}>Total Calories (kcal)</Text>
+                    <View style={styles.detailHero}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.detailHeroLabel}>TOTAL CALORIES</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                          <Text style={styles.detailHeroValue}>{Math.round(Number(selectedMeal.calories))}</Text>
+                          <Text style={styles.detailHeroUnit}> kcal</Text>
+                        </View>
+                      </View>
+                      <AnimatedMascot key="detail" size={70} mood="happy" decorative style={{ marginRight: -4 }} />
                     </View>
 
+                    <View style={styles.detailMacroTiles}>
+                      {[
+                        { l: 'Protein', v: selectedMeal.protein || 0, c: '#3B82F6' },
+                        { l: 'Carbs', v: selectedMeal.carbs || 0, c: '#F59E0B' },
+                        { l: 'Fats', v: selectedMeal.fats || 0, c: '#EF4444' },
+                      ].map((m) => (
+                        <View key={m.l} style={[styles.detailMacroTile, { backgroundColor: m.c + '1A' }]}>
+                          <Text style={[styles.detailMacroTileValue, { color: colors.text }]}>{Math.round(Number(m.v))}g</Text>
+                          <Text style={[styles.detailMacroTileLabel, { color: m.c }]}>{m.l}</Text>
+                        </View>
+                      ))}
+                    </View>
                     {/* Meal Items Section */}
                     {selectedMeal.items && selectedMeal.items.length > 0 && (
                       <View style={[styles.detailItemsSection, { backgroundColor: darkTheme ? '#0F172A' : '#F9FAFB', borderColor: colors.border }]}>
-                        <Text style={[styles.detailSectionTitle, { color: colors.text }]}>Meal Items</Text>
+                        <Text style={[styles.detailSectionTitle, { color: colors.text }]}>What's in it</Text>
                         {selectedMeal.items.map((item, idx) => (
                           <View key={idx} style={[styles.detailItemRow, { borderBottomColor: colors.border }]}>
                             <View style={styles.detailItemRowLeft}>
-                              <Ionicons name="ellipse" size={6} color="#10B981" style={styles.detailBulletIcon} />
+                              <Ionicons name="ellipse" size={6} color="#17CC17" style={styles.detailBulletIcon} />
                               <View style={{ flex: 1, paddingLeft: 4 }}>
                                 <Text style={[styles.detailItemName, { color: colors.text }]}>{item.name}</Text>
                                 {item.amount && <Text style={[styles.detailItemAmount, { color: colors.textSecondary }]}>{item.amount}</Text>}
@@ -768,47 +826,15 @@ export const NutritionScreen = () => {
                       </View>
                     )}
 
-                    {/* Macros Breakdown Section */}
-                    <Text style={[styles.detailSectionTitle, { color: colors.text }]}>Macronutrients Breakdown</Text>
-
-                    {/* Protein */}
-                    <View style={styles.detailMacroRow}>
-                      <View style={styles.detailMacroInfo}>
-                        <Text style={[styles.detailMacroLabel, { color: '#3B82F6' }]}>Protein</Text>
-                        <Text style={[styles.detailMacroValue, { color: colors.textSecondary }]}>{selectedMeal.protein || 0}g</Text>
-                      </View>
-                      <View style={[styles.detailProgressBarBg, { backgroundColor: darkTheme ? '#334155' : '#E5E7EB' }]}>
-                        <View style={[styles.detailProgressBarFill, { width: `${Math.min(100, Math.round((selectedMeal.protein || 0) * 1.5))}%`, backgroundColor: '#3B82F6' }]} />
-                      </View>
-                    </View>
-
-                    {/* Carbs */}
-                    <View style={styles.detailMacroRow}>
-                      <View style={styles.detailMacroInfo}>
-                        <Text style={[styles.detailMacroLabel, { color: '#F59E0B' }]}>Carbohydrates</Text>
-                        <Text style={[styles.detailMacroValue, { color: colors.textSecondary }]}>{selectedMeal.carbs || 0}g</Text>
-                      </View>
-                      <View style={[styles.detailProgressBarBg, { backgroundColor: darkTheme ? '#334155' : '#E5E7EB' }]}>
-                        <View style={[styles.detailProgressBarFill, { width: `${Math.min(100, Math.round((selectedMeal.carbs || 0) * 1.2))}%`, backgroundColor: '#F59E0B' }]} />
-                      </View>
-                    </View>
-
-                    {/* Fats */}
-                    <View style={styles.detailMacroRow}>
-                      <View style={styles.detailMacroInfo}>
-                        <Text style={[styles.detailMacroLabel, { color: '#EF4444' }]}>Fats</Text>
-                        <Text style={[styles.detailMacroValue, { color: colors.textSecondary }]}>{selectedMeal.fats || 0}g</Text>
-                      </View>
-                      <View style={[styles.detailProgressBarBg, { backgroundColor: darkTheme ? '#334155' : '#E5E7EB' }]}>
-                        <View style={[styles.detailProgressBarFill, { width: `${Math.min(100, Math.round((selectedMeal.fats || 0) * 2.5))}%`, backgroundColor: '#EF4444' }]} />
-                      </View>
-                    </View>
                   </View>
                 </ScrollView>
 
                 {/* Primary Action Button */}
-                <TouchableOpacity onPress={() => setSelectedMeal(null)} style={styles.detailModalActionButton}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedMeal(null)} style={styles.detailModalActionButton}>
                   <Text style={styles.detailModalActionButtonText}>Back to Today</Text>
+                  <View style={styles.detailActionArrow}>
+                    <Feather name="arrow-up-right" size={16} color="#FFFFFF" />
+                  </View>
                 </TouchableOpacity>
               </>
             )}
@@ -836,21 +862,28 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   headerTitle: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#1F2937',
   },
   headerTitleGreen: {
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   caloriesCard: {
     borderRadius: 24,
     marginBottom: 20,
     overflow: 'hidden',
+    ...theme.shadows.sm,
   },
   caloriesCardOverlay: {
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    padding: 24,
+    backgroundColor: 'rgba(24, 38, 31, 0.95)',
+    padding: 22,
+  },
+  caloriesMascot: {
+    width: 84,
+    height: 84,
+    marginTop: -6,
+    marginRight: -4,
   },
   caloriesHeader: {
     flexDirection: 'row',
@@ -863,13 +896,12 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   caloriesValue: {
-    fontSize: 56,
-    fontWeight: 'bold',
+    fontSize: 40,
+    fontWeight: '800',
     color: '#FFFFFF',
-    fontStyle: 'italic',
   },
   caloriesUnit: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '600',
     color: '#9CA3AF',
     marginLeft: 4,
@@ -882,36 +914,56 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   macrosContainer: {
-    gap: 16,
+    flexDirection: 'row',
+    gap: 10,
   },
   macroItem: {
-    gap: 8,
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 18,
+    padding: 12,
   },
   macroHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  macroDotSmall: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   macroLabel: {
     fontSize: 12,
-    fontWeight: '800',
-    color: '#9CA3AF',
-    letterSpacing: 1,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.7)',
   },
   macroValue: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 22,
+    fontWeight: '800',
     color: '#FFFFFF',
   },
+  macroValueUnit: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.7)',
+  },
+  macroGoal: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.5)',
+    marginBottom: 10,
+  },
   progressBarContainer: {
-    height: 8,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 4,
+    height: 6,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 3,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 3,
   },
   searchContainer: {
     flexDirection: 'row',
@@ -947,7 +999,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#10B981',
+    shadowColor: '#17CC17',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 6,
@@ -960,7 +1012,7 @@ const styles = StyleSheet.create({
   },
   aiLockedDesc: {
     fontSize: 11,
-    color: '#065F46',
+    color: '#0B5F0B',
     lineHeight: 16,
   },
   aiLockedBtn: {
@@ -978,19 +1030,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   scanContainer: {
-    marginBottom: 32,
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 8,
+    marginBottom: 28,
   },
   scanButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: '#D1FAE5',
+    ...theme.shadows.sm,
+  },
+  scanButtonSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  scanArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.onPrimary,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   scanButtonContent: {
     flexDirection: 'row',
@@ -1002,13 +1060,12 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     justifyContent: 'center',
     alignItems: 'center',
   },
   scanButtonText: {
-    flex: 1,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
     color: '#1F2937',
   },
@@ -1020,15 +1077,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   loggedMealsTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
-    color: '#9CA3AF',
-    letterSpacing: 1.5,
+    color: '#6B7280',
+    letterSpacing: 1.2,
   },
   loggedMealsDate: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   emptyState: {
     alignItems: 'center',
@@ -1055,7 +1112,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   emptyText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: '#374151',
     marginBottom: 8,
@@ -1069,55 +1126,100 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
-    marginBottom: 20,
+    paddingBottom: 32, // the notch button hangs below the bottom edge
+    marginBottom: 40,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.04,
     shadowRadius: 15,
     elevation: 3,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderWidth: 0,
   },
   mealHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 14,
+  },
+  mealArcs: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  mealNotch: {
+    position: 'absolute',
+    bottom: -24,
+    right: 18,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 6,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  mealStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  mealKcalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(23, 204, 23, 0.22)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  mealKcalValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: theme.colors.primaryLight,
+  },
+  mealKcalUnit: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.primaryLight,
+  },
+  macroDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   mealHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
     gap: 14,
+    paddingRight: 44,
   },
   mealIconContainer: {
     width: 52,
     height: 52,
-    borderRadius: 18,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
   },
   mealName: {
-    fontSize: 19,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
     color: '#111827',
     marginBottom: 2,
   },
   mealTime: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.4,
     color: '#9CA3AF',
   },
   mealCaloriesContainer: {
     alignItems: 'flex-end',
   },
   mealCalories: {
-    fontSize: 26,
+    fontSize: 20,
     fontWeight: '900',
     color: '#111827',
   },
@@ -1152,17 +1254,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F3F4F6',
-    paddingVertical: 8,
-    borderRadius: 12,
-    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 14,
+    gap: 8,
   },
   macroPillLabel: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 11,
+    fontWeight: '700',
   },
   macroPillValue: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     color: '#374151',
   },
   bottomSpacer: {
@@ -1183,7 +1285,7 @@ const styles = StyleSheet.create({
   viewMoreText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   aiSectionHeader: {
     flexDirection: 'row',
@@ -1220,8 +1322,8 @@ const styles = StyleSheet.create({
     padding: 20,
     width: 280,
     borderWidth: 1.5,
-    borderColor: '#D1FAE5',
-    shadowColor: '#10B981',
+    borderColor: '#D5FBD5',
+    shadowColor: '#17CC17',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -1236,7 +1338,7 @@ const styles = StyleSheet.create({
   },
   aiCardTitle: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
     color: '#1F2937',
   },
@@ -1249,7 +1351,7 @@ const styles = StyleSheet.create({
   aiCaloriesText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   aiReasonText: {
     fontSize: 13,
@@ -1301,18 +1403,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderColor: '#F3F4F6',
+    paddingHorizontal: 22,
+    paddingTop: 8,
+    paddingBottom: 14,
   },
   modalTitleContainer: {
     flex: 1,
     marginRight: 16,
   },
   modalTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
     color: '#1F2937',
     marginBottom: 6,
@@ -1320,17 +1420,17 @@ const styles = StyleSheet.create({
   prepTimeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: 'rgba(23, 204, 23, 0.14)',
     alignSelf: 'flex-start',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 999,
     gap: 4,
   },
   prepTimeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   closeButton: {
     width: 36,
@@ -1341,10 +1441,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalScrollView: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
   },
   modalScrollContent: {
-    paddingTop: 20,
+    paddingTop: 6,
     paddingBottom: 24,
   },
   modalMacrosGrid: {
@@ -1374,17 +1474,20 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalSectionTitle: {
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
     color: '#374151',
-    letterSpacing: 0.5,
-    marginBottom: 12,
-    textTransform: 'uppercase',
+    marginBottom: 10,
   },
   modalDescriptionText: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#4B5563',
-    lineHeight: 22,
+    lineHeight: 21,
+  },
+  ingredientsCard: {
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
   ingredientRow: {
     flexDirection: 'row',
@@ -1393,7 +1496,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   ingredientText: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#1F2937',
     fontWeight: '500',
   },
@@ -1405,7 +1508,7 @@ const styles = StyleSheet.create({
   },
   benefitText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     color: '#4B5563',
     lineHeight: 20,
   },
@@ -1425,8 +1528,8 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
   },
   mealTypePillSelected: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: '#17CC17',
+    borderColor: '#17CC17',
   },
   mealTypePillText: {
     fontSize: 13,
@@ -1437,29 +1540,31 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   modalFooter: {
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderColor: '#F3F4F6',
+    paddingHorizontal: 22,
+    paddingTop: 12,
   },
   logButton: {
-    backgroundColor: '#10B981',
-    borderRadius: 18,
-    paddingVertical: 16,
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingLeft: 24,
+    paddingRight: 8,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 5,
   },
   logButtonText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.5,
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#14141E',
+  },
+  logButtonArrow: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   insightBanner: {
     borderRadius: 20,
@@ -1477,8 +1582,8 @@ const styles = StyleSheet.create({
     borderColor: '#FDE68A',
   },
   insightBannerTip: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EBFDEB',
+    borderColor: '#A8F5A8',
   },
   insightBannerContent: {
     flexDirection: 'row',
@@ -1496,7 +1601,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF3C7',
   },
   insightIconWrapperTip: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#D5FBD5',
   },
   insightTextWrapper: {
     flex: 1,
@@ -1513,7 +1618,7 @@ const styles = StyleSheet.create({
     color: '#D97706',
   },
   insightTitleTip: {
-    color: '#059669',
+    color: '#0FA80F',
   },
   insightText: {
     fontSize: 13,
@@ -1532,17 +1637,81 @@ const styles = StyleSheet.create({
   },
   detailModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.4)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  detailHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D1D5DB',
+    marginBottom: 14,
+  },
+  detailHero: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 24,
+    backgroundColor: '#1E2C26',
+    borderRadius: 24,
+    paddingVertical: 14,
+    paddingLeft: 20,
+    paddingRight: 16,
+    marginBottom: 12,
+  },
+  detailHeroLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+    color: 'rgba(255,255,255,0.65)',
+    marginBottom: 2,
+  },
+  detailHeroValue: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  detailHeroUnit: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: theme.colors.primaryLight,
+  },
+  detailMacroTiles: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 22,
+  },
+  detailMacroTile: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 18,
+  },
+  detailMacroTileValue: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  detailMacroTileLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  detailActionArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   detailModalContent: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 32,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     width: '100%',
-    maxHeight: '90%',
-    padding: 24,
+    maxHeight: '92%',
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 28,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
@@ -1581,8 +1750,8 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   detailModalMealName: {
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
     color: '#111827',
     marginBottom: 4,
   },
@@ -1590,27 +1759,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#9CA3AF',
     fontWeight: '600',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   detailCaloriesBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EBFDEB',
     borderRadius: 20,
     paddingVertical: 16,
     paddingHorizontal: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#A8F5A8',
     marginBottom: 24,
   },
   detailCaloriesValue: {
-    fontSize: 32,
+    fontSize: 26,
     fontWeight: '900',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   detailCaloriesLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#0B8A0B',
     marginTop: 4,
     textTransform: 'uppercase',
   },
@@ -1618,7 +1787,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: '#111827',
-    marginBottom: 16,
+    marginBottom: 10,
     letterSpacing: 0.3,
   },
   detailMacroRow: {
@@ -1651,16 +1820,21 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   detailModalActionButton: {
-    backgroundColor: '#10B981',
-    borderRadius: 16,
-    paddingVertical: 14,
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingLeft: 20,
+    paddingRight: 8,
+    flexDirection: 'row',
+    gap: 12,
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
   },
   detailModalActionButtonText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#14141E',
   },
   detailModalScrollBody: {
     flexGrow: 0,
@@ -1671,8 +1845,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9FAFB',
     borderRadius: 20,
     padding: 16,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderWidth: 0,
   },
   detailItemRow: {
     flexDirection: 'row',

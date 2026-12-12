@@ -23,7 +23,7 @@ export const ProgressHeader = ({
       {/* Header with back button */}
       <View style={styles.header}>
         {onBackPress && (
-          <TouchableOpacity onPress={onBackPress} style={styles.backButton}>
+          <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={onBackPress} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
           </TouchableOpacity>
         )}
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: 14,
-    color: '#10B981',
+    color: theme.colors.primaryText,
     fontWeight: '600',
   },
   progressBar: {
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     borderRadius: 3,
   },
 });

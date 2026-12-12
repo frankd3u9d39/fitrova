@@ -206,13 +206,13 @@ export const RestrictionsScreen = () => {
         {/* Dietary Preferences */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="restaurant-outline" size={20} color="#10B981" />
+            <Ionicons name="restaurant-outline" size={20} color="#17CC17" />
             <Text style={styles.sectionTitle}>Dietary Preferences</Text>
           </View>
 
           <View style={styles.optionsGrid}>
             {dietOptions.map((option) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={option.id}
                 style={[
                   styles.dietCard,
@@ -223,7 +223,7 @@ export const RestrictionsScreen = () => {
                 <Ionicons
                   name={option.icon as any}
                   size={28}
-                  color={selectedDiet === option.id ? '#10B981' : '#6B7280'}
+                  color={selectedDiet === option.id ? '#17CC17' : '#6B7280'}
                 />
                 <Text
                   style={[
@@ -250,13 +250,13 @@ export const RestrictionsScreen = () => {
         {/* Allergies */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="warning-outline" size={20} color="#10B981" />
+            <Ionicons name="warning-outline" size={20} color="#17CC17" />
             <Text style={styles.sectionTitle}>Allergies</Text>
           </View>
 
           <View style={styles.pillsContainer}>
             {allergyOptions.map((allergy) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={allergy}
                 style={[
                   styles.allergyPill,
@@ -289,13 +289,13 @@ export const RestrictionsScreen = () => {
         {/* Medical Conditions */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="fitness-outline" size={20} color="#10B981" />
+            <Ionicons name="fitness-outline" size={20} color="#17CC17" />
             <Text style={styles.sectionTitle}>Medical Conditions</Text>
           </View>
 
           <View style={styles.conditionsContainer}>
             {medicalConditions.map((condition) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={condition.id}
                 style={[
                   styles.conditionCard,
@@ -315,7 +315,7 @@ export const RestrictionsScreen = () => {
                       name={condition.icon as any}
                       size={24}
                       color={
-                        selectedConditions.includes(condition.id) ? '#10B981' : '#6B7280'
+                        selectedConditions.includes(condition.id) ? '#17CC17' : '#6B7280'
                       }
                     />
                   </View>
@@ -326,7 +326,7 @@ export const RestrictionsScreen = () => {
                 </View>
                 {selectedConditions.includes(condition.id) && (
                   <View style={styles.checkmarkContainer}>
-                    <Ionicons name="checkmark" size={20} color="#10B981" />
+                    <Ionicons name="checkmark" size={20} color="#17CC17" />
                   </View>
                 )}
               </TouchableOpacity>
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dietCardSelected: {
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
     backgroundColor: '#F0FDF4',
   },
   dietLabel: {
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   dietLabelSelected: {
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   pillsContainer: {
     flexDirection: 'row',
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   },
   allergyPillSelected: {
     backgroundColor: '#F0FDF4',
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
   },
   allergyPillText: {
     fontSize: 14,
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   allergyPillTextSelected: {
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   conditionsContainer: {
     gap: 12,
@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
   },
   conditionCardSelected: {
-    borderColor: '#10B981',
+    borderColor: '#17CC17',
     backgroundColor: '#F0FDF4',
   },
   conditionLeft: {
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   conditionIconContainerSelected: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#D5FBD5',
   },
   conditionInfo: {
     flex: 1,
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#D5FBD5',
     justifyContent: 'center',
     alignItems: 'center',
   },

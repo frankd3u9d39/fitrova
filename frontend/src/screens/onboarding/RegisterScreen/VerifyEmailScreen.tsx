@@ -120,7 +120,7 @@ const VerifyEmailScreen = () => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -129,7 +129,7 @@ const VerifyEmailScreen = () => {
 
         <View style={styles.header}>
           <View style={styles.iconContainer}>
-            <Ionicons name="mail-open-outline" size={40} color="#10B981" />
+            <Ionicons name="mail-open-outline" size={40} color="#17CC17" />
           </View>
           <Text style={styles.title}>Verify your email</Text>
           <Text style={styles.subtitle}>
@@ -166,7 +166,7 @@ const VerifyEmailScreen = () => {
 
         <View style={styles.resendContainer}>
           <Text style={styles.resendText}>Didn't receive a code?</Text>
-          <TouchableOpacity onPress={handleResend} disabled={timer > 0}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleResend} disabled={timer > 0}>
             <Text style={[styles.resendLink, timer > 0 && styles.resendDisabled]}>
               {timer > 0 ? `Resend code in ${timer}s` : "Resend code"}
             </Text>
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   resendLink: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   resendDisabled: {
     color: '#9CA3AF',

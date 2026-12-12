@@ -26,6 +26,7 @@ import { theme } from '../../../theme';
 import { API_BASE_URL } from '../../../services/api/apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SubscriptionUpgradeModal } from '../../../components/common/SubscriptionUpgradeModal';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 const { width, height } = Dimensions.get('window');
 
@@ -100,7 +101,7 @@ export const FormCheckScreen = () => {
   }, [isAnalyzing]);
 
   if (!cameraPermission || !micPermission) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color={theme.colors.primary} /></View>;
+    return <View style={styles.centered}><AnimatedMascot size={72} mood="thinking" label="Loading" /></View>;
   }
 
   if (!cameraPermission.granted || !micPermission.granted) {
@@ -110,7 +111,7 @@ export const FormCheckScreen = () => {
           <Ionicons name="camera-outline" size={64} color={theme.colors.primary} />
           <Text style={styles.permissionTitle}>Camera Access Needed</Text>
           <Text style={styles.permissionText}>We need your camera and microphone to record your workout form.</Text>
-          <TouchableOpacity style={styles.permissionBtn} onPress={async () => {
+          <TouchableOpacity accessibilityRole="button" style={styles.permissionBtn} onPress={async () => {
             const camRes = !cameraPermission.granted ? await requestCameraPermission() : cameraPermission;
             const micRes = !micPermission.granted ? await requestMicPermission() : micPermission;
             if (!camRes.granted || !micRes.granted) {
@@ -272,7 +273,7 @@ export const FormCheckScreen = () => {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.header, { borderBottomColor: colors.border, borderBottomWidth: 1 }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
             <Ionicons name="close" size={28} color={colors.text} />
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.text }]}>AI Form Check</Text>
@@ -280,7 +281,7 @@ export const FormCheckScreen = () => {
         </View>
 
         <ScrollView style={styles.resultScroll} contentContainerStyle={styles.resultContent} showsVerticalScrollIndicator={false}>
-          <View style={[styles.scoreBadge, { backgroundColor: analysisResult.status === 'GOOD' ? '#10B981' : '#F59E0B' }]}>
+          <View style={[styles.scoreBadge, { backgroundColor: analysisResult.status === 'GOOD' ? '#17CC17' : '#F59E0B' }]}>
             <Text style={styles.scoreText}>{(analysisResult.score || '0')}% FORM ACCURACY</Text>
           </View>
 
@@ -296,13 +297,13 @@ export const FormCheckScreen = () => {
               </View>
             )) : (
               <View style={[styles.tipItem, { backgroundColor: colors.tipBg }]}>
-                <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                <Ionicons name="checkmark-circle" size={18} color="#17CC17" />
                 <Text style={[styles.tipText, { color: colors.text }]}>Form looks solid! Keep maintaining this posture.</Text>
               </View>
             )}
           </View>
 
-          <TouchableOpacity style={styles.retryBtn} onPress={() => { setAnalysisResult(null); setCapturedImage(null); setRecordProgress(0); }}>
+          <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={() => { setAnalysisResult(null); setCapturedImage(null); setRecordProgress(0); }}>
             <Ionicons name="refresh" size={18} color={theme.colors.primary} />
             <Text style={styles.retryBtnText}>CHECK AGAIN</Text>
           </TouchableOpacity>
@@ -356,11 +357,11 @@ export const FormCheckScreen = () => {
       )}
 
       <SafeAreaView style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.topBtn}>
+        <TouchableOpacity accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.topBtn}>
           <Ionicons name="close" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.topTitle}>AI Form Check</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityLabel="Switch camera" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
           style={[styles.topBtn, isBusy && styles.topBtnDisabled]}
           onPress={toggleFacing}
           disabled={isBusy}
@@ -376,7 +377,7 @@ export const FormCheckScreen = () => {
               {routeExercise !== 'Detect automatically' ? `Target: ${routeExercise}\n` : ''}
               {facing === 'back' ? 'Back camera · position 5-7 ft away' : 'Front camera · step back for full body'}
             </Text>
-            <TouchableOpacity style={styles.scanButton} onPress={startAnalysis}>
+            <TouchableOpacity accessibilityLabel="Start form analysis" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.scanButton} onPress={startAnalysis}>
               <View style={styles.scanButtonInner}>
                 <Ionicons name="videocam" size={28} color="#fff" />
               </View>
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 28,
     height: 28,
-    borderColor: 'rgba(16,185,129,0.85)',
+    borderColor: 'rgba(23, 204, 23,0.85)',
   },
   guideTopLeft: {
     top: 0,
@@ -545,7 +546,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
   },
   guideHint: {
-    color: 'rgba(16,185,129,0.9)',
+    color: 'rgba(23, 204, 23,0.9)',
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 0.5,
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   permissionBtnText: {
-    color: '#fff',
+    color: '#14141E',
     fontWeight: '700',
     fontSize: 15,
   },

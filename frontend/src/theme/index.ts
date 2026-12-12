@@ -5,10 +5,15 @@ export const theme = {
   // Color Palette
   colors: {
     // Primary
-    primary: '#10B981',      // Emerald green
-    primaryDark: '#059669',
-    primaryLight: '#34D399',
-    primaryAlpha: 'rgba(16, 185, 129, 0.1)',
+    primary: '#17CC17',      // Mascot green
+    primaryDark: '#0FA80F',
+    primaryLight: '#3DE83D',
+    primaryAlpha: 'rgba(23, 204, 23, 0.1)',
+    // Accessibility roles for the brand green (WCAG AA):
+    //  - onPrimary:   text/icons placed ON a primary-coloured fill (8.4:1; white would be only 2.2:1)
+    //  - primaryText: green text/icons on white or light surfaces (5.5:1; plain primary is only 2.2:1)
+    onPrimary: '#14141E',
+    primaryText: '#097A09',
     
     // Secondary & Accent
     secondary: '#3B82F6',    // Blue
@@ -43,7 +48,7 @@ export const theme = {
     // Text
     text: '#111827',
     textSecondary: '#6B7280',
-    textTertiary: '#9CA3AF',
+    textTertiary: '#6B7280', // was #9CA3AF (2.5:1); 4.8:1 on white meets WCAG AA
     textInverse: '#FFFFFF',
     
     // Borders
@@ -52,8 +57,8 @@ export const theme = {
     borderDark: '#D1D5DB',
     
     // Status
-    success: '#10B981',
-    successLight: '#D1FAE5',
+    success: '#17CC17',
+    successLight: '#D5FBD5',
     error: '#EF4444',
     errorLight: '#FEE2E2',
     warning: '#F59E0B',
@@ -68,7 +73,7 @@ export const theme = {
     // Gradients
     gradientStart: '#FFFFFF',
     gradientEnd: '#F3F4F6',
-    gradientPrimary: ['#10B981', '#059669'],
+    gradientPrimary: ['#17CC17', '#0FA80F'],
     gradientDark: ['#1F2937', '#111827'],
     gradientLight: ['#FFFFFF', '#F9FAFB'],
   },
@@ -217,7 +222,7 @@ export const theme = {
       elevation: 2,
     },
     lg: {
-      shadowColor: '#10B981', // Emerald brand-tinted glow for featured elements
+      shadowColor: '#17CC17', // Emerald brand-tinted glow for featured elements
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.06,
       shadowRadius: 20,

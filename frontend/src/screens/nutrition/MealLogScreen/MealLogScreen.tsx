@@ -86,7 +86,7 @@ export const MealLogScreen = () => {
         style={{ flex: 1 }}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color="#1F2937" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Manual Log</Text>
@@ -105,7 +105,7 @@ export const MealLogScreen = () => {
             <Text style={styles.label}>MEAL TYPE</Text>
             <View style={styles.typeContainer}>
               {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((type) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={type}
                   style={[styles.typeButton, mealType === type && styles.typeButtonActive]}
                   onPress={() => setMealType(type)}
@@ -159,7 +159,7 @@ export const MealLogScreen = () => {
             </View>
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={[styles.saveButton, loading && styles.saveButtonDisabled]} 
             onPress={handleSave}
             disabled={loading}
@@ -256,8 +256,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   typeButtonActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: '#EBFDEB',
+    borderColor: '#17CC17',
   },
   typeButtonText: {
     fontSize: 14,
@@ -265,13 +265,13 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   typeButtonTextActive: {
-    color: '#10B981',
+    color: theme.colors.primaryText,
   },
   row: {
     flexDirection: 'row',
   },
   saveButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     gap: 10,
     marginBottom: 40,
-    shadowColor: '#10B981',
+    shadowColor: '#17CC17',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -291,6 +291,6 @@ const styles = StyleSheet.create({
   saveButtonText: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#14141E',
   },
 });

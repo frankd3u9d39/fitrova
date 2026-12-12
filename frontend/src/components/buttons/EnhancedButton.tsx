@@ -137,10 +137,10 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
   },
   outlineText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   ghostText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   dangerText: {
     color: theme.colors.textInverse,

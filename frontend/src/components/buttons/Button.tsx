@@ -11,6 +11,8 @@ interface ButtonProps {
   style?: ViewStyle | ViewStyle[];
   textStyle?: TextStyle | TextStyle[];
   icon?: React.ReactNode;
+  /** Screen-reader label; defaults to `title`. Set when the title alone is ambiguous. */
+  accessibilityLabel?: string;
 }
 
 export const Button = ({
@@ -22,6 +24,7 @@ export const Button = ({
   style,
   textStyle,
   icon,
+  accessibilityLabel,
 }: ButtonProps) => {
   const getVariantStyles = () => {
     switch (variant) {
@@ -61,6 +64,9 @@ export const Button = ({
       onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
       {loading ? (
         <ActivityIndicator color={currentStyles.text.color as string} />
@@ -79,6 +85,7 @@ export const Button = ({
 const styles = StyleSheet.create({
   button: {
     height: 56,
+    minHeight: 44, // minimum comfortable touch target
     borderRadius: theme.borderRadius.full,
     flexDirection: 'row',
     justifyContent: 'center',
@@ -101,7 +108,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   primaryText: {
-    color: '#ffffff',
+    color: theme.colors.onPrimary, // dark on green = 8.4:1 (white was 2.2:1)
   },
   secondary: {
     backgroundColor: theme.colors.surface,
@@ -123,7 +130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   ghostText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   disabled: {
     opacity: 0.5,

@@ -50,7 +50,7 @@ export const localNotificationService = {
           name: 'default',
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#10B981',
+          lightColor: '#17CC17',
         });
       }
 

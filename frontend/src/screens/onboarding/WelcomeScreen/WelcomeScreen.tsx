@@ -1,13 +1,13 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Image, Text,  Dimensions, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { Button } from '../../../components/buttons/Button';
-import { HeaderLogo } from '../../../components/common/HeaderLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../theme';
+import { AnimatedMascot, MascotMood } from '../../../components/common/AnimatedMascot';
 
 const { width } = Dimensions.get('window');
 
@@ -15,22 +15,33 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Welcome'>;
 
 export const WelcomeScreen = () => {
   const navigation = useNavigation<NavigationProp>();
+  // Greets the user with a wave, then settles into a relaxed idle
+  const [mood, setMood] = useState<MascotMood>('wave');
+  useEffect(() => {
+    const t = setTimeout(() => setMood('idle'), 3500);
+    return () => clearTimeout(t);
+  }, []);
+  // Tapping the mascot makes it happy for a moment
+  const cheer = () => {
+    setMood('happy');
+    setTimeout(() => setMood('idle'), 2000);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header Logo */}
-        <View style={styles.header}>
-          <HeaderLogo />
-        </View>
+        {/* Top spacing (logo removed) */}
+        <View style={styles.header} />
 
         {/* Image Card Container */}
         <View style={styles.imageCardContainer}>
           <View style={styles.imageCard}>
-             <Image 
-               source={require('../../../assets/images/welcome-avatar.png')}
-               style={styles.avatarImage}
-               resizeMode="cover"
+             <AnimatedMascot
+               size={(width - theme.spacing.lg * 2) * 0.68}
+               mood={mood}
+               onPress={cheer}
+               label="Fitrova mascot. Tap to say hi."
+               style={styles.mascot}
              />
              
              {/* Mock Badges */}
@@ -116,11 +127,15 @@ const styles = StyleSheet.create({
   imageCard: {
     width: width - theme.spacing.lg * 2,
     aspectRatio: 1,
-    backgroundColor: '#1E2C26', // Dark green slate
+    backgroundColor: '#FFFFFF', // Light card so the mascot pops
+    justifyContent: 'center',
     borderRadius: 40,
     overflow: 'hidden',
     position: 'relative',
     zIndex: 2,
+  },
+  mascot: {
+    alignSelf: 'center',
   },
   avatarImage: {
     width: '100%',
@@ -178,7 +193,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   titleHighlight: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   subtitle: {
     ...theme.typography.body,

@@ -23,11 +23,15 @@ import { theme } from '../../../theme';
 import { getProfileStats, updateProfile } from '../../../services/api/profileService';
 import { CustomAlert } from '../../../components/common/CustomAlert';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 type EditProfileRouteProp = RouteProp<RootStackParamList, 'EditProfile'>;
 
 export const EditProfileScreen = () => {
   const navigation = useNavigation();
+  const { colors: ios } = useTheme();
   const route = useRoute<EditProfileRouteProp>();
   const userId = route.params?.userId || 1;
 
@@ -145,7 +149,7 @@ export const EditProfileScreen = () => {
 
   // Dynamic theme colors matching SettingsScreen
   const colors = {
-    background: darkTheme ? '#0F172A' : '#F3F4F6',
+    background: darkTheme ? '#0F172A' : ios.groupedBackground,
     cardBg: darkTheme ? '#1E293B' : '#FFFFFF',
     text: darkTheme ? '#F8FAFC' : '#1F2937',
     textSecondary: darkTheme ? '#94A3B8' : '#6B7280',
@@ -158,7 +162,7 @@ export const EditProfileScreen = () => {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Fetching profile details...</Text>
         </View>
       </SafeAreaView>
@@ -171,7 +175,7 @@ export const EditProfileScreen = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Edit Profile</Text>
@@ -187,30 +191,31 @@ export const EditProfileScreen = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Avatar with Image Picker */}
-          <View style={styles.avatarSection}>
-            <TouchableOpacity
+          {/* Hero: avatar, name and Buffy */}
+          <View style={styles.hero}>
+            <ArcBackdrop radius={28} variant="layers" cx={300} cy={60} />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo"
               style={styles.avatarContainer}
               onPress={pickImage}
               activeOpacity={0.7}
             >
               <View style={styles.avatar}>
                 {profilePicture ? (
-                  <Image
-                    source={{ uri: profilePicture }}
-                    style={styles.avatarImage}
-                  />
+                  <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
                 ) : (
                   <Text style={styles.avatarText}>{initials}</Text>
                 )}
               </View>
-              <View style={[styles.cameraIconBox, { borderColor: colors.background }]}>
-                <Ionicons name="camera" size={16} color="#FFFFFF" />
+              <View style={styles.cameraIconBox}>
+                <Ionicons name="camera" size={14} color="#14141E" />
               </View>
             </TouchableOpacity>
-            <Text style={styles.avatarSubtext}>Tap to change photo</Text>
+            <View style={{ flex: 1, marginLeft: 16 }}>
+              <Text style={styles.heroName} numberOfLines={1}>{`${firstName} ${lastName}`.trim() || 'Your name'}</Text>
+              <Text style={styles.avatarSubtext}>Tap photo to change</Text>
+            </View>
+            <AnimatedMascot size={64} mood="wave" label="Buffy waving" />
           </View>
-
           {/* Form Card */}
           <View style={[styles.formCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
             <Input
@@ -219,7 +224,7 @@ export const EditProfileScreen = () => {
               value={firstName}
               onChangeText={setFirstName}
               autoCapitalize="words"
-              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder }}
+              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder, height: 50, borderRadius: 16, borderWidth: 1 }}
               inputStyle={{ color: colors.text }}
               labelStyle={{ color: colors.textSecondary }}
               placeholderTextColor={colors.textSecondary}
@@ -231,7 +236,7 @@ export const EditProfileScreen = () => {
               value={lastName}
               onChangeText={setLastName}
               autoCapitalize="words"
-              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder }}
+              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder, height: 50, borderRadius: 16, borderWidth: 1 }}
               inputStyle={{ color: colors.text }}
               labelStyle={{ color: colors.textSecondary }}
               placeholderTextColor={colors.textSecondary}
@@ -244,7 +249,7 @@ export const EditProfileScreen = () => {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
-              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder }}
+              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder, height: 50, borderRadius: 16, borderWidth: 1 }}
               inputStyle={{ color: colors.text }}
               labelStyle={{ color: colors.textSecondary }}
               placeholderTextColor={colors.textSecondary}
@@ -256,7 +261,7 @@ export const EditProfileScreen = () => {
               value={motto}
               onChangeText={setMotto}
               autoCapitalize="sentences"
-              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder }}
+              style={{ backgroundColor: colors.inputBg, borderColor: colors.inputBorder, height: 50, borderRadius: 16, borderWidth: 1 }}
               inputStyle={{ color: colors.text }}
               labelStyle={{ color: colors.textSecondary }}
               placeholderTextColor={colors.textSecondary}
@@ -264,12 +269,14 @@ export const EditProfileScreen = () => {
           </View>
 
           {/* Save Button */}
-          <Button
-            title={saving ? 'Saving changes...' : 'Save Changes'}
-            onPress={handleSave}
-            disabled={saving}
-            style={styles.saveButton}
-          />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save changes" activeOpacity={0.85} onPress={handleSave} disabled={saving} style={[styles.saveButton, saving && { opacity: 0.7 }]}>
+            {saving ? <ActivityIndicator color="#14141E" /> : <Text style={styles.saveText}>Save Changes</Text>}
+            {!saving && (
+              <View style={styles.saveCircle}>
+                <Ionicons name="arrow-up" size={16} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+              </View>
+            )}
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -305,87 +312,107 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: '#1F2937',
-    letterSpacing: 0.5,
   },
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 40,
   },
-  avatarSection: {
+  hero: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 24,
+    backgroundColor: '#1E2C26',
+    borderRadius: 28,
+    paddingVertical: 20,
+    paddingLeft: 20,
+    paddingRight: 14,
+    marginTop: 6,
+    marginBottom: 18,
+    overflow: 'hidden',
+  },
+  heroName: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 4,
   },
   avatarContainer: {
     position: 'relative',
-    marginBottom: 12,
   },
   avatar: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: '#ECFDF5',
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: '#EBFDEB',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 4,
-    borderColor: '#10B981',
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 3,
+    borderWidth: 3,
+    borderColor: '#17CC17',
     overflow: 'hidden',
   },
   avatarImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 55,
+    borderRadius: 42,
   },
   avatarText: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '800',
-    color: '#10B981',
-    letterSpacing: 0.5,
+    color: theme.colors.primaryText,
   },
   cameraIconBox: {
     position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#10B981',
+    bottom: -2,
+    right: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#17CC17',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: '#F9FAFB',
+    borderColor: '#1E2C26',
   },
   avatarSubtext: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#9CA3AF',
+    color: 'rgba(255,255,255,0.65)',
   },
   formCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 24,
+    padding: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
     elevation: 2,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
-    gap: 8,
-    marginBottom: 28,
+    borderWidth: 0,
+    gap: 4,
+    marginBottom: 22,
   },
   saveButton: {
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#17CC17',
+    borderRadius: 999,
+    height: 58,
+    paddingLeft: 26,
+    paddingRight: 7,
+  },
+  saveText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#14141E',
+  },
+  saveCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#14141E',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -30,6 +30,7 @@ import {
   ChatMessage,
   ChallengeCommunityDetails
 } from '../../services/api/communityService';
+import { AnimatedMascot } from '../../components/common/AnimatedMascot';
 
 type ChallengeCommunityRouteProp = RouteProp<RootStackParamList, 'ChallengeCommunity'>;
 
@@ -108,7 +109,7 @@ const SwipeableMessageRow: React.FC<SwipeableMessageRowProps> = ({ item, isMe, o
           }
         ]}
       >
-        <Ionicons name="arrow-undo" size={20} color="#10B981" />
+        <Ionicons name="arrow-undo" size={20} color="#17CC17" />
       </Animated.View>
 
       {/* Animatable Row Content */}
@@ -147,7 +148,7 @@ export const ChallengeCommunityScreen = () => {
     text: darkTheme ? '#F8FAFC' : '#1F2937',
     textSecondary: darkTheme ? '#94A3B8' : '#6B7280',
     border: darkTheme ? '#334155' : '#E5E7EB',
-    chatBubbleMe: '#10B981',
+    chatBubbleMe: '#17CC17',
     chatBubbleOther: darkTheme ? '#334155' : '#F3F4F6',
     chatTextOther: darkTheme ? '#F8FAFC' : '#1F2937',
     chatTime: darkTheme ? '#64748B' : '#9CA3AF',
@@ -299,9 +300,9 @@ export const ChallengeCommunityScreen = () => {
               {item.parent_id && (
                 <View style={[styles.replyQuoteInBubble, { 
                   backgroundColor: isMe ? 'rgba(255,255,255,0.15)' : (darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'),
-                  borderLeftColor: isMe ? '#FFFFFF' : '#10B981' 
+                  borderLeftColor: isMe ? '#FFFFFF' : '#17CC17' 
                 }]}>
-                  <Text style={[styles.replyQuoteName, { color: isMe ? '#FFFFFF' : '#10B981' }]} numberOfLines={1}>
+                  <Text style={[styles.replyQuoteName, { color: isMe ? '#FFFFFF' : '#17CC17' }]} numberOfLines={1}>
                     {item.parent_first_name} {item.parent_last_name}
                   </Text>
                   <Text style={[styles.replyQuoteText, { color: isMe ? '#E2E8F0' : colors.textSecondary }]} numberOfLines={2}>
@@ -357,7 +358,7 @@ export const ChallengeCommunityScreen = () => {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.loadingWrapper}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={{ marginTop: 12, color: colors.textSecondary, fontWeight: '600' }}>Loading community...</Text>
         </View>
       </SafeAreaView>
@@ -369,7 +370,7 @@ export const ChallengeCommunityScreen = () => {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
+          <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.headerBtn}>
             <Ionicons name="chevron-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
@@ -379,7 +380,7 @@ export const ChallengeCommunityScreen = () => {
             </Text>
           </View>
         </View>
-        <TouchableOpacity onPress={handleRefresh} style={styles.headerBtn}>
+        <TouchableOpacity accessibilityLabel="Refresh" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={handleRefresh} style={styles.headerBtn}>
           <Ionicons name="refresh-outline" size={20} color={colors.text} />
         </TouchableOpacity>
       </View>
@@ -410,16 +411,16 @@ export const ChallengeCommunityScreen = () => {
         {/* Reply Preview Bar */}
         {replyToMessage && (
           <View style={[styles.replyPreviewBar, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-            <View style={[styles.replyPreviewBarInner, { borderLeftColor: '#10B981' }]}>
+            <View style={[styles.replyPreviewBarInner, { borderLeftColor: '#17CC17' }]}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.replyPreviewName, { color: '#10B981' }]} numberOfLines={1}>
+                <Text style={[styles.replyPreviewName, { color: theme.colors.primaryText }]} numberOfLines={1}>
                   Replying to {replyToMessage.first_name} {replyToMessage.last_name}
                 </Text>
                 <Text style={[styles.replyPreviewText, { color: colors.textSecondary }]} numberOfLines={1}>
                   {replyToMessage.message}
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setReplyToMessage(null)} style={styles.replyPreviewCloseBtn}>
+              <TouchableOpacity accessibilityLabel="Clear" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" onPress={() => setReplyToMessage(null)} style={styles.replyPreviewCloseBtn}>
                 <Ionicons name="close-circle" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -436,7 +437,7 @@ export const ChallengeCommunityScreen = () => {
             multiline
             maxLength={500}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityLabel="Send" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
             style={[styles.sendBtn, newMessage.trim() === '' && styles.sendBtnDisabled]}
             onPress={handleSendMessage}
             disabled={newMessage.trim() === '' || sendingMessage}
@@ -485,7 +486,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
   },
   headerSubtitle: {
@@ -514,7 +515,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   tabTextActive: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   // Chat list styles
   chatListContent: {
@@ -667,13 +668,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   meBadge: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: 'rgba(23, 204, 23, 0.12)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   meBadgeText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontSize: 9,
     fontWeight: '800',
   },
@@ -699,7 +700,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   connBtnTextAdd: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -717,7 +718,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   connBtnTextAccept: {
-    color: '#FFF',
+    color: '#14141E',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -738,13 +739,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    backgroundColor: 'rgba(23, 204, 23, 0.08)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
   },
   connectedBadgeText: {
-    color: '#10B981',
+    color: theme.colors.primaryText,
     fontSize: 12,
     fontWeight: '700',
   },

@@ -5,6 +5,7 @@ import { useGLTF, useTexture, OrbitControls, ContactShadows, useAnimations } fro
 import { Box3, Vector3, MeshStandardMaterial, Color, Quaternion, Euler } from 'three';
 import { Asset } from 'expo-asset';
 import { MotionData, JOINT_MAP, getInterpolatedPose } from '../../utils/workout/motionUtils';
+import { AnimatedMascot } from '../common/AnimatedMascot';
 
 /**
  * COMPONENT: LoadedModel
@@ -258,7 +259,7 @@ export const WorkoutAvatar = ({ exercise, motion }: { exercise: string, motion?:
     <View style={styles.container}>
       {isInitializing && (
         <View style={styles.overlay}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <AnimatedMascot size={72} mood="thinking" label="Loading" />
           <Text style={styles.loadingText}>Loading 3D Trainer...</Text>
         </View>
       )}

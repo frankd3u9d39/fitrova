@@ -130,7 +130,7 @@ export const ForgotPasswordScreen = () => {
 
       {/* Header Back Button */}
       <View style={styles.navHeader}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" 
           style={styles.backButton} 
           onPress={() => step === 2 ? setStep(1) : navigation.goBack()}
         >
@@ -222,7 +222,7 @@ export const ForgotPasswordScreen = () => {
           {/* Footer Navigation */}
           <View style={styles.footerContainer}>
             <Text style={styles.footerText}>Back to </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Login')}>
               <Text style={styles.footerLink}>Log in</Text>
             </TouchableOpacity>
           </View>
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     ...theme.typography.bodySmall,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontWeight: '700',
   },
 });

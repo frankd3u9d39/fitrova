@@ -111,11 +111,11 @@ export const GoalSettingScreen = () => {
           setTargetDate(formattedDate);
         }
       } else {
-        setAiRecommendation(result.message || 'AI coach is busy. Please try again.');
+        setAiRecommendation(result.message || 'Buffy is busy. Please try again.');
       }
     } catch (error) {
       console.error('AI Error:', error);
-      setAiRecommendation('AI coach is temporarily offline. You can still set your targets manually!');
+      setAiRecommendation('Buffy is temporarily offline. You can still set your targets manually!');
     } finally {
       setIsAiLoading(false);
     }
@@ -204,7 +204,7 @@ export const GoalSettingScreen = () => {
           {/* Goal Options */}
           <View style={styles.goalsGrid}>
             {goals.map((goal) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={goal.id}
                 style={[
                   styles.goalCard,
@@ -474,8 +474,8 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 32,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
-    shadowColor: '#10B981',
+    borderColor: '#D5FBD5',
+    shadowColor: '#17CC17',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -501,11 +501,11 @@ const styles = StyleSheet.create({
   recommendationTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#065F46',
+    color: '#0B5F0B',
   },
   recommendationText: {
     fontSize: 14,
-    color: '#047857',
+    color: '#0B8A0B',
     lineHeight: 22,
     fontWeight: '500',
   },
@@ -514,12 +514,12 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
-    color: '#059669',
+    color: '#0FA80F',
     fontStyle: 'italic',
   },
   badgeContainer: {
     alignSelf: 'flex-start',
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#D5FBD5',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#059669',
+    color: '#0FA80F',
     textTransform: 'uppercase',
   },
   nextButton: {

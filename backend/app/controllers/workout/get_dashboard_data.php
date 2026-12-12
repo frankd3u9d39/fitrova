@@ -266,6 +266,7 @@ try {
             'health_score' => $healthScore,
             'calories' => [
                 'consumed' => max(0, intval($caloriesData['total_calories']) - $totalBurned),
+                'burned' => $totalBurned,
                 'goal' => isset($profile['daily_calorie_goal']) ? intval($profile['daily_calorie_goal']) : 2000
             ],
             'weight' => [

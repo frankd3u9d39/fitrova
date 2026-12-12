@@ -18,6 +18,7 @@ import * as Animatable from 'react-native-animatable';
 import { RootStackParamList } from '../../../navigation/types';
 import { SubscriptionUpgradeModal } from '../../../components/common/SubscriptionUpgradeModal';
 import { CustomAlert } from '../../../components/common/CustomAlert';
+import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 
 const { width } = Dimensions.get('window');
 
@@ -117,7 +118,7 @@ export const FoodResultScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <AnimatedMascot size={72} mood="thinking" label="Loading" />
         <Text style={styles.loadingText}>Processing results...</Text>
       </View>
     );
@@ -150,7 +151,7 @@ export const FoodResultScreen = () => {
         {/* Header Image */}
         <View style={styles.imageContainer}>
           <Image source={{ uri: imageUri }} style={styles.image} />
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" 
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
@@ -193,14 +194,14 @@ export const FoodResultScreen = () => {
                 </View>
                 <View style={[
                   styles.healthRatingBadge, 
-                  result.health_analysis.health_rating === 'Excellent' && { backgroundColor: '#D1FAE5' },
+                  result.health_analysis.health_rating === 'Excellent' && { backgroundColor: '#D5FBD5' },
                   result.health_analysis.health_rating === 'Good' && { backgroundColor: '#E0F2FE' },
                   result.health_analysis.health_rating === 'Caution' && { backgroundColor: '#FEF3C7' },
                   result.health_analysis.health_rating === 'Avoid' && { backgroundColor: '#FEE2E2' },
                 ]}>
                   <Text style={[
                     styles.healthRatingText,
-                    result.health_analysis.health_rating === 'Excellent' && { color: '#065F46' },
+                    result.health_analysis.health_rating === 'Excellent' && { color: '#0B5F0B' },
                     result.health_analysis.health_rating === 'Good' && { color: '#075985' },
                     result.health_analysis.health_rating === 'Caution' && { color: '#92400E' },
                     result.health_analysis.health_rating === 'Avoid' && { color: '#991B1B' },
@@ -251,7 +252,7 @@ export const FoodResultScreen = () => {
                     return (
                       <View key={idx} style={styles.alternativeCard}>
                         <View style={styles.alternativeIconCircle}>
-                          <Ionicons name="arrow-forward-circle" size={20} color="#10B981" />
+                          <Ionicons name="arrow-forward-circle" size={20} color="#17CC17" />
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.alternativeName}>{name.trim()}</Text>
@@ -298,13 +299,13 @@ export const FoodResultScreen = () => {
 
       {/* Action Buttons */}
       <View style={styles.footer}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={styles.retakeButton} 
           onPress={() => navigation.goBack()}
         >
           <Text style={styles.retakeButtonText}>Retake</Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={styles.saveButton} 
           onPress={handleSave}
           disabled={saving}
@@ -380,7 +381,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   caloriesBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#D5FBD5',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
@@ -389,11 +390,11 @@ const styles = StyleSheet.create({
   caloriesValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#065F46',
+    color: '#0B5F0B',
   },
   caloriesLabel: {
     fontSize: 10,
-    color: '#065F46',
+    color: '#0B5F0B',
     fontWeight: '600',
   },
   macrosRow: {
@@ -481,14 +482,14 @@ const styles = StyleSheet.create({
     flex: 2,
     paddingVertical: 16,
     borderRadius: 16,
-    backgroundColor: '#10B981',
+    backgroundColor: '#17CC17',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
   },
   saveButtonText: {
-    color: '#fff',
+    color: '#14141E',
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -601,7 +602,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EBFDEB',
     justifyContent: 'center',
     alignItems: 'center',
   },

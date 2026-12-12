@@ -31,6 +31,8 @@ export interface DashboardData {
   health_score: number;
   calories: {
     consumed: number;
+    /** Calories burned today (drives the mascot's physique). Missing on older backends. */
+    burned?: number;
     goal: number;
   };
   weight: {
