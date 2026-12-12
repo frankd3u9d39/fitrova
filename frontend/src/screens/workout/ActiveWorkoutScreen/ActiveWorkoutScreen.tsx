@@ -1,4 +1,5 @@
 import { CustomAlert } from '../../../components/common/CustomAlert';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -92,7 +93,8 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
         <Ionicons name="alert-circle-outline" size={60} color="#EF4444" />
         <Text style={styles.errorText}>No workout data available.</Text>
         <TouchableOpacity accessibilityRole="button" style={styles.finishBtn} onPress={safeGoBack}>
-          <Text style={styles.finishBtnText}>GO BACK</Text>
+          <Text style={styles.finishBtnText} numberOfLines={1}>GO BACK</Text>
+          <ArrowBadge size={34} />
         </TouchableOpacity>
       </View>
     );
@@ -215,7 +217,8 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
       <View style={[styles.errorContainer, { paddingTop: insets.top }]}>
         <Text style={styles.errorText}>No exercises found for this workout.</Text>
         <TouchableOpacity accessibilityRole="button" style={styles.finishBtn} onPress={safeGoBack}>
-          <Text style={styles.finishBtnText}>GO BACK</Text>
+          <Text style={styles.finishBtnText} numberOfLines={1}>GO BACK</Text>
+          <ArrowBadge size={34} />
         </TouchableOpacity>
       </View>
     );
@@ -411,9 +414,7 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
           }}
         >
           <Text style={styles.cheerContinueText}>{`Next exercise  ·  ${restTimeLeft}s`}</Text>
-          <View style={styles.cheerContinueCircle}>
-            <Ionicons name="arrow-up" size={16} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
-          </View>
+          <ArrowBadge size={44} />
         </TouchableOpacity>
       </View>
     );
@@ -483,9 +484,7 @@ export const ActiveWorkoutScreen = ({ route, navigation }: Props) => {
         </View>
         <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} style={styles.cheerContinue} onPress={safeGoBack}>
           <Text style={styles.cheerContinueText}>Finish</Text>
-          <View style={styles.cheerContinueCircle}>
-            <Ionicons name="checkmark" size={20} color="#FFFFFF" />
-          </View>
+          <ArrowBadge size={44} />
         </TouchableOpacity>
       </View>
     );
@@ -1572,11 +1571,14 @@ const styles = StyleSheet.create({
   },
   finishBtn: {
     height: 48,
-    borderRadius: 24,
+    borderRadius: 999,
     backgroundColor: COLORS.PRIMARY,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
+    paddingLeft: 24,
+    paddingRight: 7,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     marginTop: 16,
   },
   finishBtnText: {

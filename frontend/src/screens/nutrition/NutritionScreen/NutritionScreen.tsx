@@ -17,6 +17,7 @@ import { useRoute, RouteProp, useNavigation, useFocusEffect } from '@react-navig
 import { MainTabParamList, RootStackParamList } from '../../../navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../../theme';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { nutritionService, NutritionData, AIFoodRecommendation, Meal } from '../../../services/api/nutritionService';
 import * as Animatable from 'react-native-animatable';
@@ -528,8 +529,8 @@ export const NutritionScreen = () => {
               activeOpacity={0.8}
               onPress={() => setPaywallVisible(true)}
             >
-              <Text style={styles.aiLockedBtnText}>Upgrade Now</Text>
-              <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              <Text style={styles.aiLockedBtnText} numberOfLines={1}>Upgrade Now</Text>
+              <ArrowBadge size={34} />
             </TouchableOpacity>
           </TouchableOpacity>
         ) : aiRecommendations.length > 0 ? (
@@ -718,16 +719,8 @@ export const NutritionScreen = () => {
                 disabled={loggingMeal}
                 activeOpacity={0.85}
               >
-                {loggingMeal ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Text style={styles.logButtonText}>Log meal for today</Text>
-                    <View style={styles.logButtonArrow}>
-                      <Feather name="plus" size={18} color="#FFFFFF" />
-                    </View>
-                  </>
-                )}
+                <Text style={styles.logButtonText} numberOfLines={1}>Log meal for today</Text>
+                <ArrowBadge size={42} loading={loggingMeal} />
               </TouchableOpacity>
             </View>
           </View>
@@ -831,10 +824,8 @@ export const NutritionScreen = () => {
 
                 {/* Primary Action Button */}
                 <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedMeal(null)} style={styles.detailModalActionButton}>
-                  <Text style={styles.detailModalActionButtonText}>Back to Today</Text>
-                  <View style={styles.detailActionArrow}>
-                    <Feather name="arrow-up-right" size={16} color="#FFFFFF" />
-                  </View>
+                  <Text style={styles.detailModalActionButtonText} numberOfLines={1}>Back to Today</Text>
+                  <ArrowBadge size={42} />
                 </TouchableOpacity>
               </>
             )}
@@ -1016,16 +1007,20 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   aiLockedBtn: {
-    height: 40,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: 999,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 6,
+    paddingLeft: 20,
+    paddingRight: 7,
     width: '100%',
   },
   aiLockedBtnText: {
-    color: '#FFFFFF',
+    textAlign: 'left',
+    flexShrink: 1,
+    color: '#14141E',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1546,7 +1541,7 @@ const styles = StyleSheet.create({
   logButton: {
     backgroundColor: '#17CC17',
     borderRadius: 999,
-    paddingVertical: 8,
+    height: 56,
     paddingLeft: 24,
     paddingRight: 8,
     flexDirection: 'row',
@@ -1556,6 +1551,8 @@ const styles = StyleSheet.create({
   logButtonText: {
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'left',
+    flexShrink: 1,
     color: '#14141E',
   },
   logButtonArrow: {
@@ -1822,18 +1819,20 @@ const styles = StyleSheet.create({
   detailModalActionButton: {
     backgroundColor: '#17CC17',
     borderRadius: 999,
-    paddingVertical: 8,
-    paddingLeft: 20,
+    height: 56,
+    paddingLeft: 24,
     paddingRight: 8,
     flexDirection: 'row',
     gap: 12,
-    alignSelf: 'center',
+    alignSelf: 'stretch',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
   detailModalActionButtonText: {
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'left',
+    flexShrink: 1,
     color: '#14141E',
   },
   detailModalScrollBody: {

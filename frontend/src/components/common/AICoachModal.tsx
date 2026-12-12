@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../theme';
+import { ArrowBadge } from '../buttons/Button';
 import { AnimatedMascot, MascotMood } from './AnimatedMascot';
 
 const MASCOT_MOOD: Record<string, MascotMood> = {
@@ -106,8 +107,11 @@ export const AICoachModal: React.FC<AICoachModalProps> = ({ visible, notificatio
                 onPress={onDismiss}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryBtnText}>Got it, Coach!</Text>
-                <Ionicons name="sparkles-sharp" size={16} color="#FFFFFF" />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+                  <Text style={styles.primaryBtnText} numberOfLines={1}>Got it, Coach!</Text>
+                  <Ionicons name="sparkles-sharp" size={16} color="#FFFFFF" />
+                </View>
+                <ArrowBadge size={40} />
               </TouchableOpacity>
             </View>
           </View>
@@ -197,11 +201,13 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     height: 54,
-    borderRadius: 16,
+    borderRadius: 999,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
+    paddingLeft: 22,
+    paddingRight: 7,
     width: '100%',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },

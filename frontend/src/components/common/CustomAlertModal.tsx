@@ -10,6 +10,7 @@ import {
   TouchableWithoutFeedback 
 } from 'react-native';
 import { theme } from '../../theme';
+import { ArrowBadge } from '../buttons/Button';
 import { AnimatedMascot, MascotMood } from './AnimatedMascot';
 
 export interface AlertButton {
@@ -139,7 +140,8 @@ export const CustomAlertModal = forwardRef<CustomAlertRef, PropsWithChildren<{}>
                       onPress={() => hide(button.onPress)}
                       activeOpacity={0.7}
                     >
-                      <Text 
+                      <Text
+                        numberOfLines={1}
                         style={[
                           styles.buttonText,
                           isCancel ? styles.buttonTextCancel : 
@@ -149,6 +151,7 @@ export const CustomAlertModal = forwardRef<CustomAlertRef, PropsWithChildren<{}>
                       >
                         {button.text || 'OK'}
                       </Text>
+                      <ArrowBadge size={30} />
                     </TouchableOpacity>
                   );
                 })}
@@ -217,12 +220,15 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   button: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: theme.borderRadius.md,
-    justifyContent: 'center',
+    height: 40,
+    paddingLeft: 14,
+    paddingRight: 5,
+    borderRadius: 999,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    minWidth: 80,
+    gap: 6,
+    minWidth: 110,
   },
   buttonDefault: {
     backgroundColor: theme.colors.primary,
@@ -237,6 +243,9 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     ...theme.typography.bodyMedium,
+    fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'left',
     fontSize: 12,
   },
   buttonTextDefault: {

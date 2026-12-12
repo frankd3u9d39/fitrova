@@ -18,7 +18,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '../../../navigation/types';
 import { Input } from '../../../components/inputs/Input';
-import { Button } from '../../../components/buttons/Button';
+import { Button, ArrowBadge } from '../../../components/buttons/Button';
 import { theme } from '../../../theme';
 import { getProfileStats, updateProfile } from '../../../services/api/profileService';
 import { CustomAlert } from '../../../components/common/CustomAlert';
@@ -270,12 +270,8 @@ export const EditProfileScreen = () => {
 
           {/* Save Button */}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save changes" activeOpacity={0.85} onPress={handleSave} disabled={saving} style={[styles.saveButton, saving && { opacity: 0.7 }]}>
-            {saving ? <ActivityIndicator color="#14141E" /> : <Text style={styles.saveText}>Save Changes</Text>}
-            {!saving && (
-              <View style={styles.saveCircle}>
-                <Ionicons name="arrow-up" size={16} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
-              </View>
-            )}
+            <Text style={styles.saveText} numberOfLines={1}>Save Changes</Text>
+            <ArrowBadge size={44} loading={saving} />
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { theme } from '../../../theme';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { nutritionService } from '../../../services/api/nutritionService';
 import * as Animatable from 'react-native-animatable';
 import { RootStackParamList } from '../../../navigation/types';
@@ -303,21 +304,19 @@ export const FoodResultScreen = () => {
           style={styles.retakeButton} 
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.retakeButtonText}>Retake</Text>
+          <Text style={styles.retakeButtonText} numberOfLines={1}>Retake</Text>
+          <ArrowBadge size={34} />
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" 
           style={styles.saveButton} 
           onPress={handleSave}
           disabled={saving}
         >
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <>
-              <Ionicons name="checkmark-circle" size={20} color="#fff" />
-              <Text style={styles.saveButtonText}>Confirm & Log</Text>
-            </>
-          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Ionicons name="checkmark-circle" size={20} color="#fff" />
+            <Text style={styles.saveButtonText} numberOfLines={1}>Confirm & Log</Text>
+          </View>
+          <ArrowBadge size={42} loading={saving} />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -468,29 +467,38 @@ const styles = StyleSheet.create({
   },
   retakeButton: {
     flex: 1,
-    paddingVertical: 16,
-    borderRadius: 16,
+    height: 56,
+    paddingLeft: 14,
+    paddingRight: 8,
+    borderRadius: 999,
     backgroundColor: '#F3F4F6',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   retakeButtonText: {
     color: '#4B5563',
-    fontWeight: '600',
+    fontWeight: '700',
+    textAlign: 'left',
+    flexShrink: 1,
     fontSize: 16,
   },
   saveButton: {
     flex: 2,
-    paddingVertical: 16,
-    borderRadius: 16,
+    height: 56,
+    paddingLeft: 18,
+    paddingRight: 8,
+    borderRadius: 999,
     backgroundColor: '#17CC17',
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
   },
   saveButtonText: {
     color: '#14141E',
-    fontWeight: 'bold',
+    fontWeight: '700',
+    textAlign: 'left',
     fontSize: 16,
   },
   aiCoachingCard: {

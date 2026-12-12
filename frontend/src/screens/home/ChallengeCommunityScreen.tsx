@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingTop: 10,

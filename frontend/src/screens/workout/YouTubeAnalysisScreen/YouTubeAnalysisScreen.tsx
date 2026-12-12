@@ -22,6 +22,7 @@ import { API_BASE_URL } from '../../../services/api/apiClient';
 import { WebView } from 'react-native-webview';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { ArrowBadge } from '../../../components/buttons/Button';
 
 const { width } = Dimensions.get('window');
 
@@ -164,7 +165,8 @@ export const YouTubeAnalysisScreen = () => {
           />
         </View>
         <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={searchVideos}>
-          <Text style={styles.searchBtnText}>Search</Text>
+          <Text style={styles.searchBtnText} numberOfLines={1}>Search</Text>
+          <ArrowBadge size={30} />
         </TouchableOpacity>
       </View>
 
@@ -246,8 +248,10 @@ export const YouTubeAnalysisScreen = () => {
                     targetScore: analysis.accuracy_score ?? analysis.score ?? 80,
                   })}
                 >
-                  <Text style={styles.mirrorBtnText}>NOW YOU TRY IT</Text>
-                  <Ionicons name="camera" size={20} color="#fff" />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+                    <Text style={[styles.mirrorBtnText, { textAlign: 'left' }]} numberOfLines={1}>NOW YOU TRY IT</Text>
+                  </View>
+                  <ArrowBadge size={40} />
                 </TouchableOpacity>
               </View>
             ) : (
@@ -310,7 +314,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.surface,
-    borderRadius: 12,
+    borderRadius: 999,
     paddingHorizontal: 12,
     height: 48,
   },
@@ -322,9 +326,13 @@ const styles = StyleSheet.create({
   },
   searchBtn: {
     backgroundColor: theme.colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    justifyContent: 'center',
+    borderRadius: 999,
+    minHeight: 44,
+    paddingLeft: 14,
+    paddingRight: 6,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   searchBtnText: {
@@ -466,10 +474,12 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     flexDirection: 'row',
     height: 54,
-    borderRadius: 16,
-    justifyContent: 'center',
+    borderRadius: 999,
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 10,
+    paddingLeft: 22,
+    paddingRight: 7,
     marginTop: 25,
   },
   mirrorBtnText: {

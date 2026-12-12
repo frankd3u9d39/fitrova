@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderWidth: 2,
     borderColor: '#E5E7EB',
-    borderRadius: 12,
+    borderRadius: 999,
     padding: 16,
     fontSize: 16,
     color: theme.colors.text,

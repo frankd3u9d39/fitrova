@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView, Platform, Alert, ImageBackground, Animated } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { theme } from '../../../theme';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { useRoute, RouteProp, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MainTabParamList } from '../../../navigation/types';
 import { getDashboardData, DashboardData, logWeight, joinChallenge } from '../../../services/api/dashboardService';
@@ -344,9 +345,10 @@ export const DashboardScreen = () => {
           </Text>
           <TouchableOpacity accessibilityRole="button"
             onPress={() => loadDashboardData()}
-            style={{ marginTop: 16, paddingHorizontal: 24, paddingVertical: 12, backgroundColor: theme.colors.primary, borderRadius: 12 }}
+            style={{ marginTop: 16, height: 52, paddingLeft: 24, paddingRight: 8, backgroundColor: theme.colors.primary, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
           >
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>Retry</Text>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15, textAlign: 'left' }} numberOfLines={1}>Retry</Text>
+            <ArrowBadge size={38} />
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -594,8 +596,11 @@ export const DashboardScreen = () => {
                   style={styles.logWeightBtn}
                   onPress={() => setShowWeightModal(true)}
                 >
-                  <Ionicons name="add" size={18} color={theme.colors.onPrimary} />
-                  <Text style={styles.logWeightText}>Log</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 }}>
+                    <Ionicons name="add" size={18} color={theme.colors.onPrimary} />
+                    <Text style={styles.logWeightText} numberOfLines={1}>Log</Text>
+                  </View>
+                  <ArrowBadge size={30} />
                 </TouchableOpacity>
               </View>
 
@@ -772,7 +777,8 @@ export const DashboardScreen = () => {
                   onPress={handleLogWeight}
                   disabled={loggingWeight}
                 >
-                  <Text style={styles.weightSaveBtnText}>{loggingWeight ? 'Saving...' : 'Save Weight'}</Text>
+                  <Text style={styles.weightSaveBtnText} numberOfLines={1}>{loggingWeight ? 'Saving...' : 'Save Weight'}</Text>
+                  <ArrowBadge size={42} loading={loggingWeight} />
                 </TouchableOpacity>
               </View>
             </SafeAreaView>
@@ -1082,10 +1088,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     backgroundColor: theme.colors.primary,
-    paddingLeft: 10,
-    paddingRight: 14,
+    justifyContent: 'space-between',
+    paddingLeft: 12,
+    paddingRight: 4,
     height: 38,
-    borderRadius: 19,
+    borderRadius: 999,
   },
   logWeightText: { fontSize: 14, fontWeight: '700', color: theme.colors.onPrimary },
   weightFooter: {
@@ -1400,7 +1407,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F9FAFB',
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: theme.colors.primary,
     paddingHorizontal: 20,
@@ -1420,12 +1427,17 @@ const styles = StyleSheet.create({
   },
   weightSaveBtn: {
     backgroundColor: theme.colors.primary,
-    paddingVertical: 16,
-    borderRadius: 16,
+    height: 56,
+    paddingLeft: 24,
+    paddingRight: 8,
+    borderRadius: 999,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
   weightSaveBtnText: {
+    textAlign: 'left',
+    flexShrink: 1,
     color: '#14141E',
     fontSize: 16,
     fontWeight: '700',

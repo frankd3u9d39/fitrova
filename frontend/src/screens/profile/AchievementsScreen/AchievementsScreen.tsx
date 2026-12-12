@@ -19,6 +19,7 @@ import { MainTabParamList } from '../../../navigation/types';
 import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
 import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
 import { useTheme } from '../../../theme/ThemeProvider';
+import { ArrowBadge } from '../../../components/buttons/Button';
 
 type AchievementsRouteProp = RouteProp<MainTabParamList, 'Profile'>;
 
@@ -190,7 +191,8 @@ export const AchievementsScreen = () => {
             <View style={styles.centerContainer}>
               <Text style={styles.errorText}>{error}</Text>
               <TouchableOpacity accessibilityRole="button" onPress={() => loadAchievements()} style={styles.retryButton}>
-                <Text style={styles.retryText}>Retry</Text>
+                <Text style={styles.retryText} numberOfLines={1}>Retry</Text>
+                <ArrowBadge size={30} />
               </TouchableOpacity>
             </View>
           ) : filteredAchievements.length === 0 ? (
@@ -396,10 +398,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   retryButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    height: 44,
+    paddingLeft: 20,
+    paddingRight: 7,
     backgroundColor: '#1F2937',
-    borderRadius: 8,
+    borderRadius: 999,
   },
   retryText: {
     color: '#FFFFFF',

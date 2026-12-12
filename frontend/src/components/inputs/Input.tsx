@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.surface,
-    borderRadius: 20,
+    borderRadius: theme.borderRadius.full, // pill, matching the buttons
     borderWidth: 2,
     borderColor: theme.colors.border,
     height: 56,

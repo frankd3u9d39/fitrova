@@ -1,5 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomAlert } from '../../../components/common/CustomAlert';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   View, 
@@ -125,7 +126,8 @@ export const FormCheckScreen = () => {
               );
             }
           }}>
-            <Text style={styles.permissionBtnText}>Grant Permissions</Text>
+            <Text style={styles.permissionBtnText} numberOfLines={1}>Grant Permissions</Text>
+            <ArrowBadge size={38} />
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -304,8 +306,11 @@ export const FormCheckScreen = () => {
           </View>
 
           <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={() => { setAnalysisResult(null); setCapturedImage(null); setRecordProgress(0); }}>
-            <Ionicons name="refresh" size={18} color={theme.colors.primary} />
-            <Text style={styles.retryBtnText}>CHECK AGAIN</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+              <Ionicons name="refresh" size={18} color={theme.colors.primary} />
+              <Text style={[styles.retryBtnText, { textAlign: 'left' }]} numberOfLines={1}>CHECK AGAIN</Text>
+            </View>
+            <ArrowBadge size={38} />
           </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
@@ -693,12 +698,14 @@ const styles = StyleSheet.create({
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     gap: 8,
     borderWidth: 1.5,
     borderColor: theme.colors.primary,
     height: 52,
-    borderRadius: 14,
+    borderRadius: 999,
+    paddingLeft: 22,
+    paddingRight: 6,
     marginBottom: 20,
   },
   retryBtnText: {
@@ -728,9 +735,14 @@ const styles = StyleSheet.create({
   },
   permissionBtn: {
     backgroundColor: theme.colors.primary,
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    height: 52,
+    paddingLeft: 24,
+    paddingRight: 7,
+    borderRadius: 999,
     marginTop: 8,
   },
   permissionBtnText: {

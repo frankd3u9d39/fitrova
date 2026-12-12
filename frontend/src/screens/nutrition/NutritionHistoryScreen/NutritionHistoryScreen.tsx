@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../../theme';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { nutritionService, Meal } from '../../../services/api/nutritionService';
 import { RootStackParamList } from '../../../navigation/types';
 import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
@@ -296,7 +297,8 @@ export const NutritionHistoryScreen = () => {
 
                 {/* Primary Action Button */}
                 <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedMeal(null)} style={styles.modalActionButton}>
-                  <Text style={styles.modalActionButtonText}>Back to History</Text>
+                  <Text style={styles.modalActionButtonText} numberOfLines={1}>Back to History</Text>
+                  <ArrowBadge size={42} />
                 </TouchableOpacity>
               </>
             )}
@@ -352,7 +354,7 @@ const styles = StyleSheet.create({
     margin: 20,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 16,
+    borderRadius: 999,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -586,14 +588,19 @@ const styles = StyleSheet.create({
   },
   modalActionButton: {
     backgroundColor: '#17CC17',
-    borderRadius: 16,
-    paddingVertical: 14,
+    borderRadius: 999,
+    height: 56,
+    paddingLeft: 24,
+    paddingRight: 8,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
   modalActionButtonText: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
+    textAlign: 'left',
+    flexShrink: 1,
     color: '#14141E',
   },
   modalScrollBody: {

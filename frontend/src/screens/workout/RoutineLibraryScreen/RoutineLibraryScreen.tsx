@@ -10,6 +10,7 @@ import { theme } from '../../../theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRoutineLibrary, generateWorkoutDetails } from '../../../services/api/workoutService';
 import { AnimatedMascot } from '../../../components/common/AnimatedMascot';
+import { ArrowBadge } from '../../../components/buttons/Button';
 
 export const RoutineLibraryScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -145,8 +146,11 @@ export const RoutineLibraryScreen = () => {
                 style={styles.generateSearchBtn} 
                 onPress={() => handleRoutinePress({ name: searchQuery })}
               >
-                <Text style={styles.generateSearchBtnText}>GENERATE WITH AI</Text>
-                <Ionicons name="flash" size={18} color="#fff" />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+                  <Ionicons name="flash" size={18} color="#14141E" />
+                  <Text style={[styles.generateSearchBtnText, { textAlign: 'left' }]} numberOfLines={1}>GENERATE WITH AI</Text>
+                </View>
+                <ArrowBadge size={38} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -194,7 +198,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     paddingHorizontal: 15,
     height: 50,
-    borderRadius: 12,
+    borderRadius: 999,
     marginBottom: 20,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -312,9 +316,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
+    justifyContent: 'space-between',
+    height: 52,
+    paddingLeft: 22,
+    paddingRight: 7,
+    borderRadius: 999,
     gap: 10,
     elevation: 4,
   },

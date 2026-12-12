@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../../navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { theme } from '../../../theme';
 import { nutritionService } from '../../../services/api/nutritionService';
 import { CustomAlert } from '../../../components/common/CustomAlert';
@@ -164,14 +165,8 @@ export const MealLogScreen = () => {
             onPress={handleSave}
             disabled={loading}
           >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <>
-                <Text style={styles.saveButtonText}>Save Meal</Text>
-                <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
-              </>
-            )}
+            <Text style={styles.saveButtonText} numberOfLines={1}>Save Meal</Text>
+            <ArrowBadge size={42} loading={loading} />
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -235,7 +230,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: '#F3F4F6',
-    borderRadius: 12,
+    borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
@@ -274,9 +269,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#17CC17',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 18,
-    borderRadius: 16,
+    justifyContent: 'space-between',
+    height: 56,
+    paddingLeft: 24,
+    paddingRight: 8,
+    borderRadius: 999,
     gap: 10,
     marginBottom: 40,
     shadowColor: '#17CC17',
@@ -291,6 +288,8 @@ const styles = StyleSheet.create({
   saveButtonText: {
     fontSize: 18,
     fontWeight: '700',
+    textAlign: 'left',
+    flexShrink: 1,
     color: '#14141E',
   },
 });

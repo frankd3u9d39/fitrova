@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { StyleSheet, View, Text, FlatList, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { ArrowBadge } from '../buttons/Button';
 import { theme } from '../../theme';
 import { AnimatedMascot, MascotMood } from './AnimatedMascot';
 import { getOnboardingSlides, completeOnboarding, OnboardingSlideData } from '../../services/api/systemService';
@@ -183,7 +184,8 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({ userId, 
               onPress={handleFinish} 
               activeOpacity={0.8}
             >
-              <Text style={styles.getStartedButtonText}>GET STARTED</Text>
+              <Text style={styles.getStartedButtonText} numberOfLines={1}>GET STARTED</Text>
+              <ArrowBadge size={36} />
             </TouchableOpacity>
           )}
         </View>
@@ -293,10 +295,13 @@ const styles = StyleSheet.create({
   getStartedButton: {
     width: '100%',
     backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
+    height: 50,
+    borderRadius: 999,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 22,
+    paddingRight: 7,
     shadowColor: theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,

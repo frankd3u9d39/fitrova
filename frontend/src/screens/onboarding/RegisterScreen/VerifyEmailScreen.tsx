@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderWidth: 1,
     borderColor: '#E5E7EB',
-    borderRadius: 12,
+    borderRadius: 999,
     fontSize: 24,
     fontWeight: '700',
     color: '#111827',

@@ -15,6 +15,7 @@ import { Camera, CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { theme } from '../../../theme';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { BlurView } from 'expo-blur';
 import * as Animatable from 'react-native-animatable';
 import { RootStackParamList } from '../../../navigation/types';
@@ -58,7 +59,8 @@ export const FoodScanScreen = () => {
             );
           }
         }} style={styles.permissionButton}>
-          <Text style={styles.permissionButtonText}>Grant Permission</Text>
+          <Text style={styles.permissionButtonText} numberOfLines={1}>Grant Permission</Text>
+          <ArrowBadge size={38} />
         </TouchableOpacity>
       </View>
     );
@@ -255,14 +257,20 @@ const styles = StyleSheet.create({
   },
   permissionButton: {
     backgroundColor: theme.colors.primary || '#17CC17',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
+    height: 52,
+    paddingLeft: 22,
+    paddingRight: 7,
+    gap: 16,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     alignSelf: 'center',
   },
   permissionButtonText: {
     color: '#14141E',
-    fontWeight: 'bold',
+    fontWeight: '700',
+    textAlign: 'left',
   },
   scanningOverlay: {
     flex: 1,

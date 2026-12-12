@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, Text, Modal, TouchableOpacity, Linking, ActivityIndicator } from 'react-native';
+import { ArrowBadge } from '../buttons/Button';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { theme } from '../../theme';
@@ -129,13 +130,15 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ userId }) => {
           <View style={styles.buttonContainer}>
             {/* Update Now Button */}
             <TouchableOpacity accessibilityRole="button" style={styles.updateButton} onPress={handleUpdate} activeOpacity={0.8}>
-              <Text style={styles.updateButtonText}>Update Now</Text>
+              <Text style={styles.updateButtonText} numberOfLines={1}>Update Now</Text>
+              <ArrowBadge size={42} />
             </TouchableOpacity>
 
             {/* Later Button (Only if force_update is false OR if we are in development mode to bypass lockout) */}
             {(!updateInfo.force_update || __DEV__) && (
               <TouchableOpacity accessibilityRole="button" style={styles.laterButton} onPress={handleDismiss} activeOpacity={0.8}>
-                <Text style={styles.laterButtonText}>Later</Text>
+                <Text style={styles.laterButtonText} numberOfLines={1}>Later</Text>
+                <ArrowBadge size={42} />
               </TouchableOpacity>
             )}
           </View>
@@ -214,10 +217,13 @@ const styles = StyleSheet.create({
   updateButton: {
     width: '100%',
     backgroundColor: theme.colors.primary, // Fitrova emerald green
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
+    height: 56,
+    borderRadius: 999,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 22,
+    paddingRight: 7,
   },
   updateButtonText: {
     fontSize: 15,
@@ -227,10 +233,13 @@ const styles = StyleSheet.create({
   laterButton: {
     width: '100%',
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
+    height: 56,
+    borderRadius: 999,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 22,
+    paddingRight: 7,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
   },

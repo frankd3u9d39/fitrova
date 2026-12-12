@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ArrowBadge } from '../buttons/Button';
 import { theme } from '../../theme';
 
 interface SubscriptionUpgradeModalProps {
@@ -122,8 +123,8 @@ export const SubscriptionUpgradeModal: React.FC<SubscriptionUpgradeModalProps> =
                 activeOpacity={0.9}
                 style={[styles.primaryBtn, { backgroundColor: '#17CC17' }]}
               >
-                <Text style={styles.primaryBtnText}>Upgrade Now</Text>
-                <Ionicons name="arrow-forward-outline" size={14} color="#FFFFFF" />
+                <Text style={[styles.primaryBtnText, { flexShrink: 1 }]} numberOfLines={1}>Upgrade Now</Text>
+                <ArrowBadge size={34} />
               </TouchableOpacity>
 
               <TouchableOpacity accessibilityRole="button"
@@ -311,12 +312,14 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   primaryBtn: {
-    height: 44,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: 999,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 6,
+    paddingLeft: 20,
+    paddingRight: 7,
     width: '100%',
   },
   primaryBtnText: {

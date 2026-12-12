@@ -20,6 +20,7 @@ import { getProfileStats, ProfileStats } from '../../../services/api/profileServ
 import { getAchievements, Achievement } from '../../../services/api/achievementService';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { theme } from '../../../theme';
+import { ArrowBadge } from '../../../components/buttons/Button';
 import { AnimatedMascot, MascotMood } from '../../../components/common/AnimatedMascot';
 import { ArcBackdrop } from '../../../components/common/ArcBackdrop';
 
@@ -163,7 +164,8 @@ export const ProfileScreen = () => {
           <Ionicons name="alert-circle" size={48} color="#EF4444" />
           <Text style={[styles.errorText, { color: colors.text }]}>{error || 'Unable to load profile'}</Text>
           <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={() => loadProfileData()}>
-            <Text style={styles.retryButtonText}>Retry</Text>
+            <Text style={styles.retryButtonText} numberOfLines={1}>Retry</Text>
+            <ArrowBadge size={30} />
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -390,14 +392,19 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     backgroundColor: '#17CC17',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    height: 44,
+    paddingLeft: 22,
+    paddingRight: 7,
+    borderRadius: 999,
     marginTop: 8,
   },
   retryButtonText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#14141E',
   },
   emptyText: {
